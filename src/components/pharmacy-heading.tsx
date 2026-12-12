@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { openFromWeekly, type WeeklyHours } from "@/domain/opening-hours";
+import { openFromWeekly, type WeeklyHours } from "@/domain/weekly-hours";
 import { Badge } from "./ui/badge";
 import { PharmacyCross } from "./ui/pharmacy-cross";
 import { PageTitle } from "./ui/heading";

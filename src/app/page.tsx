@@ -11,11 +11,8 @@ async function loadHome() {
   if (!hasPublicSupabaseEnv()) return null;
   const repo = getPharmacyRepository();
   const [areas, points, counts] = await Promise.all([repo.listAreas({ limit: 10 }), repo.listAllPoints(), repo.counts()]);
-  const cities: MapCity[] = [];
-  for (const a of areas.slice(0, 7)) {
-    const centre = medianCentre(await repo.listAreaPoints(a.slug));
-    if (centre) cities.push({ name: a.name, slug: a.slug, ...centre });
-  }
+  const centred = await Promise.all(areas.slice(0, 7).map(async (a) => ({ a, centre: medianCentre(await repo.listAreaPoints(a.slug)) })));
+  const cities: MapCity[] = centred.flatMap(({ a, centre }) => (centre ? [{ name: a.name, slug: a.slug, ...centre }] : []));
   return { areas, counts, cells: binPoints(points), cities };
 }
 

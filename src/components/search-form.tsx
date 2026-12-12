@@ -35,17 +35,22 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
   const [submitting, setSubmitting] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
-  // Postcode autocomplete: ask our own /api/postcode-suggest (debounced). Failing quietly is fine, it is only a nicety.
+  // Autocomplete through our own endpoints (debounced): postcodes while it still looks like a postcode, otherwise
+  // towns and streets. Failing quietly is fine, it is only a nicety.
   useEffect(() => {
     const q = text.trim();
-    if (q.length < 2 || q.length > 8) return setSuggestions([]);
+    const looksLikePostcode = /^[A-Za-z]{1,2}\d[A-Za-z\d]?\s?\d?[A-Za-z]{0,2}$/.test(q);
+    if (q.length < 2 || (!looksLikePostcode && q.length < 3)) return setSuggestions([]);
     const ctrl = new AbortController();
-    const t = setTimeout(() => {
-      fetch(`/api/postcode-suggest?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
-        .then((r) => r.json() as Promise<{ suggestions?: string[] }>)
-        .then((d) => setSuggestions(d.suggestions ?? []))
-        .catch(() => undefined);
-    }, 200);
+    const t = setTimeout(
+      () => {
+        fetch(`/api/${looksLikePostcode ? "postcode-suggest" : "place-suggest"}?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+          .then((r) => r.json() as Promise<{ suggestions?: string[] }>)
+          .then((d) => setSuggestions(d.suggestions ?? []))
+          .catch(() => undefined);
+      },
+      looksLikePostcode ? 200 : 450,
+    );
     return () => {
       clearTimeout(t);
       ctrl.abort();
@@ -54,7 +59,7 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
 
   function locateMe(form: HTMLFormElement | null) {
     setLocationError(null);
-    if (!("geolocation" in navigator)) return setLocationError("Your browser can't share its location. Enter a postcode instead.");
+    if (!("geolocation" in navigator)) return setLocationError("Your browser can't share its location. Type a postcode, town or address instead.");
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -72,8 +77,8 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
         setLocating(false);
         setLocationError(
           err.code === err.PERMISSION_DENIED
-            ? "Location is blocked for this site. Allow it in your browser settings, or enter a postcode."
-            : "We couldn't get your location. Enter a postcode instead.",
+            ? "Location is blocked for this site. Allow it in your browser settings, or type a postcode, town or address."
+            : "We couldn't get your location. Type a postcode, town or address instead.",
         );
       },
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
@@ -90,20 +95,19 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
       )}
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
-          <Label htmlFor="postcode" className="sr-only">
-            UK postcode
+          <Label htmlFor="q" className="sr-only">
+            Postcode, town or address
           </Label>
           <MapPin aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            id="postcode"
-            name="postcode"
+            id="q"
+            name="q"
             value={text}
             onChange={(e) => setText(e.target.value)}
             list="postcode-suggestions"
             spellCheck={false}
-            autoCapitalize="characters"
-            placeholder="Your postcode, e.g. M1 1AE"
-            autoComplete="postal-code"
+                        placeholder="Postcode, town or address"
+            autoComplete="off"
             enterKeyHint="search"
             className={large ? "h-14 pl-10 text-lg" : "h-12 pl-9 text-base"}
             required={!location}
@@ -136,7 +140,7 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
           className="flex flex-wrap items-center gap-x-6 gap-y-3"
           onChange={(e) => {
             const form = e.currentTarget.closest("form");
-            if (form && (location || (form.elements.namedItem("postcode") as HTMLInputElement | null)?.value.trim())) form.requestSubmit();
+            if (form && (location || (form.elements.namedItem("q") as HTMLInputElement | null)?.value.trim())) form.requestSubmit();
           }}
         >
           <SwitchField name="open" value="1" defaultChecked={openNow} label="Open now" />
@@ -154,7 +158,7 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
                 // Wait one tick so the hidden input holds the new value, then re-run the search.
                 setTimeout(() => {
                   const f = formRef.current;
-                  if (f && (location || (f.elements.namedItem("postcode") as HTMLInputElement | null)?.value.trim())) f.requestSubmit();
+                  if (f && (location || (f.elements.namedItem("q") as HTMLInputElement | null)?.value.trim())) f.requestSubmit();
                 }, 0);
               }}
             >

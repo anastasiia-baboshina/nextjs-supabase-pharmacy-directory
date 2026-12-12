@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppStoreButtons } from "./app-store-buttons";
 import { SiteNav } from "./site-nav";
 import { ThemeToggle } from "./theme-toggle";
 import { PharmacyLogo } from "./ui/pharmacy-cross";
@@ -11,7 +12,8 @@ export function SiteHeader({ pathname }: { pathname?: string }) {
           <PharmacyLogo className="size-8" />
           <span className="max-[480px]:sr-only">Pharmacy Directory</span>
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
+          <AppStoreButtons />
           <SiteNav pathname={pathname} />
           <ThemeToggle />
         </div>

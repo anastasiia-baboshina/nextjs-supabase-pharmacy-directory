@@ -37,12 +37,21 @@ export function createPharmacyRepository(db: TypedSupabase): PharmacyRepository 
     },
 
     async listAreas(opts = {}): Promise<Area[]> {
-      let q = db.from("pharmacy_areas").select("*").order("pharmacy_count", { ascending: false });
-      if (opts.limit) q = q.limit(opts.limit);
-      else q = q.range(0, 4999);
-      const { data, error } = await q;
-      if (error) fail("listAreas", error);
-      const areas = (data ?? []).map(toArea);
+      const base = () => db.from("pharmacy_areas").select("*").order("pharmacy_count", { ascending: false }).order("area_slug");
+      let areas: Area[] = [];
+      if (opts.limit) {
+        const { data, error } = await base().limit(opts.limit);
+        if (error) fail("listAreas", error);
+        areas = (data ?? []).map(toArea);
+      } else {
+        // PostgREST caps every response (1000 rows by default), so page through.
+        for (let from = 0; ; from += PAGE) {
+          const { data, error } = await base().range(from, from + PAGE - 1);
+          if (error) fail("listAreas", error);
+          areas.push(...(data ?? []).map(toArea));
+          if ((data ?? []).length < PAGE) break;
+        }
+      }
       // Alphabetical when showing everything, by size when showing "top N".
       return opts.limit ? areas : areas.sort((a, b) => a.name.localeCompare(b.name));
     },
@@ -89,6 +98,7 @@ export function createPharmacyRepository(db: TypedSupabase): PharmacyRepository 
         .lte("latitude", b.north)
         .gte("longitude", b.west)
         .lte("longitude", b.east)
+        .order("ods_code") // deterministic subset when the box holds more than `limit`
         .limit(limit);
       if (onlyWithHours) q = q.not("opening_hours", "is", null);
       const { data, error } = await q;
@@ -97,15 +107,21 @@ export function createPharmacyRepository(db: TypedSupabase): PharmacyRepository 
     },
 
     async listAreaPoints(areaSlug) {
-      const { data, error } = await db
-        .from("pharmacies")
-        .select("latitude, longitude")
-        .eq("area_slug", areaSlug)
-        .not("latitude", "is", null)
-        .not("longitude", "is", null)
-        .range(0, 4999);
-      if (error) fail("listAreaPoints", error);
-      return (data ?? []).flatMap((r) => (r.latitude !== null && r.longitude !== null ? [{ latitude: r.latitude, longitude: r.longitude }] : []));
+      const out: LatLng[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await db
+          .from("pharmacies")
+          .select("latitude, longitude")
+          .eq("area_slug", areaSlug)
+          .not("latitude", "is", null)
+          .not("longitude", "is", null)
+          .order("ods_code")
+          .range(from, from + PAGE - 1);
+        if (error) fail("listAreaPoints", error);
+        const rows = data ?? [];
+        for (const r of rows) if (r.latitude !== null && r.longitude !== null) out.push({ latitude: r.latitude, longitude: r.longitude });
+        if (rows.length < PAGE) return out;
+      }
     },
 
     async listAllPoints() {
@@ -126,9 +142,11 @@ export function createPharmacyRepository(db: TypedSupabase): PharmacyRepository 
     },
 
     async counts() {
-      const total = await db.from("pharmacies").select("id", { count: "exact", head: true });
+      const [total, hours] = await Promise.all([
+        db.from("pharmacies").select("id", { count: "exact", head: true }),
+        db.from("pharmacies").select("id", { count: "exact", head: true }).not("opening_hours", "is", null),
+      ]);
       if (total.error) fail("counts", total.error);
-      const hours = await db.from("pharmacies").select("id", { count: "exact", head: true }).not("opening_hours", "is", null);
       if (hours.error) fail("counts", hours.error);
       return { total: total.count ?? 0, withHours: hours.count ?? 0 };
     },

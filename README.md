@@ -4,7 +4,7 @@ A small, deployable **UK pharmacy directory** built with **Next.js 15 (App Route
 Search NHS community pharmacies by postcode (sorted by distance), browse by area, and open a page for each branch.
 
 > **Honest note: this is a demo.** It is a portfolio project built on **open data** (NHS Organisation Data Service).
-> It is not an official NHS service, it has no opening hours or services data, and it is not medical advice.
+> It is not an official NHS service, it has no services data and opening hours exist only for part of the branches, and it is not medical advice.
 > Real client work is under NDA, so this repo exists to show how I structure, secure and ship this kind of site.
 
 **Live demo:** https://pharmacy-directory-demo.vercel.app
@@ -13,11 +13,13 @@ Search NHS community pharmacies by postcode (sorted by distance), browse by area
 
 | Feature | Where |
 |---|---|
-| Home page with postcode search, popular areas | `src/app/page.tsx` |
+| Home page: search plus an England dot-map of pharmacy density | `src/app/page.tsx`, `src/components/england-map.tsx`, `src/services/density.ts` |
+| Search by postcode, town, street or "use my location" (free text goes to OpenStreetMap Nominatim server-side, throttled and cached; swap `src/services/nominatim.ts` for a hosted geocoder in production) | `src/app/search`, `src/services/search-service.ts` |
+| Area explorer: Google-Maps-style map that follows the viewport, filters (open now / hours known), OSM or Google embed switch | `src/components/area-explorer.tsx`, `/api/pharmacies/in-bounds` |
 | Nearest pharmacies to a postcode (PostGIS, sorted by distance, invalid postcode handled) | `src/services/search-service.ts`, `supabase/migrations/…search_functions.sql` |
 | Pharmacy detail page per branch (ISR, 24h revalidate): address, phone, **opening hours table**, Google Maps / directions links | `src/app/pharmacy/[slug]` |
 | **"Only pharmacies with opening hours" filter** + "Open now" badge in search results (London time) | `src/app/search`, `src/domain/opening-hours.ts` |
-| Listing by area (ISR, paginated) | `src/app/area/[slug]` |
+| A-Z list by area (ISR): auto-loads while scrolling, then a button; numbered pages stay in `<noscript>` for crawlers | `src/components/area-more-list.tsx`, `/api/areas/[slug]/pharmacies` |
 | SEO: `sitemap.xml` (~11k URLs), `robots.txt`, per-page metadata + canonical, JSON-LD `Pharmacy` + `BreadcrumbList` | `src/app/sitemap.ts`, `src/seo/` |
 | Idempotent CSV importer + monthly refresh (GitHub Action) | `src/importer/`, `.github/workflows/refresh-data.yml` |
 | Error monitoring with Sentry (env-driven, off when no DSN) | `instrumentation*.ts`, `sentry.*.config.ts` |
@@ -84,7 +86,7 @@ Search NHS community pharmacies by postcode (sorted by distance), browse by area
 - **Stack:** Tailwind CSS 4 + [shadcn/ui](https://ui.shadcn.com) patterns (Radix primitives, `class-variance-authority`, `cn()`), `lucide-react` icons, Figtree font (self-hosted), `next-themes` for light/dark.
 - **Components** (`src/components`) are presentational: data comes in through props, no fetching or business rules. Primitives live in `src/components/ui`
   (`Button`, `Badge`, `Card`, `Input`, `Select`, `SwitchField`, `Alert`, `Breadcrumb`, `DropdownMenu`, `Skeleton`, `PharmacyCross`, ...); feature components
-  (`PharmacyCard`, `SearchForm`, `HoursTable`, `Hero`, ...) are built from them. Pages load data and compose.
+  (`PharmacyCard`, `SearchForm`, `HoursTable`, `AreaExplorer`, ...) are built from them. Pages load data and compose.
 - **Design idea:** a pharmacy sign shows a green cross when the pharmacy is open. The same cross is the logo, the open/closed marker on every card (lit = open now), the 404 icon, and the hero animation (switches on once on load, respects reduced motion).
 - **Design tokens:** all colours are CSS variables in `src/app/globals.css` (oklch, shadcn naming: `background`, `card`, `primary`, `muted`, ... plus `success`, `warning`, `cross`, `hero`) with a light and a dark value, mapped to Tailwind classes via `@theme inline`.
   `tests/design-tokens.test.ts` checks that both themes define the same tokens, that each token is exposed to Tailwind, that every text/background pair meets WCAG AA (4.5:1) in both themes, and that components never use raw palette colours (`text-slate-500`, `#fff`, ...).

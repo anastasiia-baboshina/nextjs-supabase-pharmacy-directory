@@ -1,4 +1,4 @@
-const METRES_PER_MILE = 1609.344;
+export const METRES_PER_MILE = 1609.344;
 
 /** Distances are shown in miles, as UK users expect. */
 export function formatDistance(metres: number): string {

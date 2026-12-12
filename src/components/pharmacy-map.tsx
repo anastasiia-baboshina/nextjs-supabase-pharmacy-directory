@@ -19,7 +19,9 @@ export const CROSS_SVG = (cls: string, lit = false) =>
  * OpenStreetMap map with the pharmacy shown as a lit cross, and nearby pharmacies as small crosses (click for a link).
  * Leaflet is loaded in the browser only, after the page is interactive. Tiles: OpenStreetMap (attribution shown).
  */
-export function PharmacyMap({ point, nearby = [], className }: { point: MapPoint; nearby?: MapPoint[]; className?: string }) {
+const NO_POINTS: MapPoint[] = []; // stable default: a fresh [] each render would rebuild the Leaflet map
+
+export function PharmacyMap({ point, nearby = NO_POINTS, className }: { point: MapPoint; nearby?: MapPoint[]; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

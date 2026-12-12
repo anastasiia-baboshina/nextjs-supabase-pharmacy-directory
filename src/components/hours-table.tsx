@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatRanges, type WeeklyHours } from "@/domain/opening-hours";
+import { formatRanges, type WeeklyHours } from "@/domain/weekly-hours";
 import { cn } from "@/lib/utils";
 import { Badge } from "./ui/badge";
 import { Card } from "./ui/card";

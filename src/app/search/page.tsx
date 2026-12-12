@@ -6,34 +6,37 @@ import { SearchForm } from "@/components/search-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { PageTitle } from "@/components/ui/heading";
-import { getPharmacyRepository, getPostcodeResolver } from "@/data/gateway";
+import { getPharmacyRepository, getPlaceGeocoder, getPostcodeResolver } from "@/data/gateway";
+import { METRES_PER_MILE } from "@/domain/format";
+import { normalisePostcode } from "@/domain/postcode";
 import { isOpenNow } from "@/domain/opening-hours";
-import { searchNearCoordinates, searchNearPostcode } from "@/services/search-service";
+import { searchNearCoordinates, searchNearPlace, searchNearPostcode } from "@/services/search-service";
 
 export const metadata: Metadata = {
-  title: "Pharmacies near a postcode",
+  title: "Pharmacies near a place",
   robots: { index: false, follow: true }, // result pages are not useful to index
 };
 
 const MESSAGES = {
   invalid_postcode: { title: "Check the postcode", text: "That doesn't look like a UK postcode. Try something like “M1 1AE” or “SW1A 1AA”." },
   postcode_not_found: { title: "Postcode not found", text: "We couldn't find that postcode. Check it for typos and try again." },
+  place_not_found: { title: "Place not found", text: "We couldn't find that place. Try a postcode, a town, or a street and town, for example “Baker Street, London”." },
   outside_england: { title: "Location outside England", text: "Your location doesn't look like it's in the UK. Enter a postcode instead." },
-  lookup_unavailable: { title: "Postcode lookup is unavailable", text: "This is temporary. Try again in a minute." },
+  lookup_unavailable: { title: "Search is temporarily unavailable", text: "This is temporary. Try again in a minute." },
 } as const;
 
-const METRES_PER_MILE = 1609.344;
 const RADII = [1, 3, 5, 10];
 const SHOWN = 20;
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<{ postcode?: string; lat?: string; lng?: string; hours?: string; open?: string; radius?: string }> }) {
-  const { postcode: raw = "", lat, lng, hours, open, radius } = await searchParams;
+export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; postcode?: string; lat?: string; lng?: string; hours?: string; open?: string; radius?: string }> }) {
+  const { q, postcode, lat, lng, hours, open, radius } = await searchParams;
+  const raw = (q ?? postcode ?? "").slice(0, 120);
   const openNow = open === "1";
   const onlyWithHours = hours === "1" || openNow; // "open now" can only be answered for pharmacies with known hours
   const radiusMiles = RADII.includes(Number(radius)) ? Number(radius) : 5;
   const here = lat !== undefined && lng !== undefined ? { latitude: Number(lat), longitude: Number(lng) } : null;
   const options = { onlyWithHours, radiusMetres: Math.round(radiusMiles * METRES_PER_MILE), limit: openNow ? 60 : SHOWN };
-  const deps = { repository: getPharmacyRepository(), resolver: getPostcodeResolver(), reportError: (e: unknown) => Sentry.captureException(e) };
+  const deps = { repository: getPharmacyRepository(), resolver: getPostcodeResolver(), geocoder: getPlaceGeocoder(), reportError: (e: unknown) => Sentry.captureException(e) };
   // "Use my location" (lat/lng) wins over a typed postcode.
   const located = here ? await searchNearCoordinates(here, deps, options) : null;
   const result = located
@@ -41,7 +44,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       ? ({ kind: "ok", postcode: "your location", origin: located.origin, results: located.results } as const)
       : ({ kind: "outside_england" } as const)
     : raw.trim()
-    ? await searchNearPostcode(raw, deps, options)
+    ? normalisePostcode(raw)
+      ? await searchNearPostcode(raw, deps, options)
+      : await searchNearPlace(raw, deps, options).then((r) => (r.kind === "ok" ? ({ kind: "ok", postcode: r.label, origin: r.origin, results: r.results } as const) : r))
     : null;
 
   const shown =

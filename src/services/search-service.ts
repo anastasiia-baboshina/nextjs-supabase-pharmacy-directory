@@ -1,5 +1,5 @@
 import type { LatLng, PharmacyWithDistance } from "@/domain/pharmacy";
-import type { PharmacyRepository, PostcodeResolver } from "@/domain/ports";
+import type { PharmacyRepository, PlaceGeocoder, PostcodeResolver } from "@/domain/ports";
 import { normalisePostcode } from "@/domain/postcode";
 
 export type NearestSearchResult =
@@ -79,4 +79,33 @@ export async function searchNearCoordinates(
     onlyWithHours: opts.onlyWithHours ?? false,
   });
   return { kind: "ok", origin, results };
+}
+
+export type PlaceSearchResult =
+  | { kind: "ok"; label: string; origin: LatLng; results: PharmacyWithDistance[] }
+  | { kind: "place_not_found"; query: string }
+  | { kind: "lookup_unavailable"; query: string }
+  | { kind: "outside_england" };
+
+/**
+ * Use case: "find pharmacies near this street / town / landmark". The first geocoder match wins; places outside
+ * the UK are rejected the same way as a location outside England.
+ */
+export async function searchNearPlace(
+  query: string,
+  deps: { repository: Pick<PharmacyRepository, "nearest">; geocoder: PlaceGeocoder; reportError?: (err: unknown) => void },
+  opts: SearchOptions = {},
+): Promise<PlaceSearchResult> {
+  const q = query.trim().slice(0, 120);
+  let matches;
+  try {
+    matches = await deps.geocoder.search(q, { limit: 1 });
+  } catch (err) {
+    deps.reportError?.(err);
+    return { kind: "lookup_unavailable", query: q };
+  }
+  const best = matches[0];
+  if (!best) return { kind: "place_not_found", query: q };
+  const found = await searchNearCoordinates(best.location, deps, opts);
+  return found.kind === "ok" ? { kind: "ok", label: best.label, origin: found.origin, results: found.results } : found;
 }

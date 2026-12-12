@@ -9,11 +9,10 @@ import { breadcrumbJsonLd } from "@/seo/structured-data";
 
 import { AREA_PAGE_SIZE } from "@/config/pagination";
 
-export { AREA_PAGE_SIZE };
 
 /** Data loading for the area routes (server side). The UI lives in AreaListingView. */
 export async function loadArea(slug: string, page: number) {
-  if (!Number.isInteger(page) || page < 1) return null;
+  if (!Number.isInteger(page) || page < 1 || !/^[a-z0-9-]{1,80}$/.test(slug)) return null;
   const repo = getPharmacyRepository();
   const area = await repo.getArea(slug);
   if (!area) return null;

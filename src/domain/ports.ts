@@ -32,3 +32,15 @@ export type PostcodeLookup =
 export interface PostcodeResolver {
   resolve(postcode: string): Promise<PostcodeLookup>;
 }
+
+/** A place found by free-text search (street, town, landmark). */
+export interface PlaceMatch {
+  /** Short, human-readable name to show in the search box. */
+  label: string;
+  location: LatLng;
+}
+
+/** Turns free text ("Baker Street London", "Headingley") into places. Throws only for infrastructure failures. */
+export interface PlaceGeocoder {
+  search(query: string, opts?: { limit?: number }): Promise<PlaceMatch[]>;
+}
