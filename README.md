@@ -4,7 +4,7 @@ A small, deployable **UK pharmacy directory** built with **Next.js 15 (App Route
 Search NHS community pharmacies by postcode (sorted by distance), browse by area, and open a page for each branch.
 
 > **Honest note: this is a demo.** It is a portfolio project built on **open data** (NHS Organisation Data Service).
-> It is not an official NHS service, it has no opening hours or services data, and it is not medical advice.
+> It is not an official NHS service, it has no services data and opening hours exist only for part of the branches, and it is not medical advice.
 > Real client work is under NDA, so this repo exists to show how I structure, secure and ship this kind of site.
 
 **Live demo:** https://pharmacy-directory-demo.vercel.app
@@ -13,11 +13,14 @@ Search NHS community pharmacies by postcode (sorted by distance), browse by area
 
 | Feature | Where |
 |---|---|
-| Home page with postcode search, popular areas | `src/app/page.tsx` |
+| Home page: search plus an England dot-map of pharmacy density | `src/app/page.tsx`, `src/components/england-map.tsx`, `src/services/density.ts` |
+| Search by postcode, town, street or "use my location" (free text goes to OpenStreetMap Nominatim server-side, throttled and cached; swap `src/services/nominatim.ts` for a hosted geocoder in production) | `src/app/search`, `src/services/search-service.ts` |
+| Areas page: pick one of the nine English regions on the map (outlined, everything outside England greyed out) or drag a rectangle; A-Z list with live search | `src/components/zone-picker.tsx`, `src/geo/` (ONS region boundaries, OGL v3.0), `/zone` |
+| Area explorer: Google-Maps-style map that follows the viewport, filters (open now / hours known), OSM or Google embed switch | `src/components/area-explorer.tsx`, `/api/pharmacies/in-bounds` |
 | Nearest pharmacies to a postcode (PostGIS, sorted by distance, invalid postcode handled) | `src/services/search-service.ts`, `supabase/migrations/…search_functions.sql` |
 | Pharmacy detail page per branch (ISR, 24h revalidate): address, phone, **opening hours table**, Google Maps / directions links | `src/app/pharmacy/[slug]` |
 | **"Only pharmacies with opening hours" filter** + "Open now" badge in search results (London time) | `src/app/search`, `src/domain/opening-hours.ts` |
-| Listing by area (ISR, paginated) | `src/app/area/[slug]` |
+| A-Z list by area (ISR): auto-loads while scrolling, then a button; numbered pages stay in `<noscript>` for crawlers | `src/components/area-more-list.tsx`, `/api/areas/[slug]/pharmacies` |
 | SEO: `sitemap.xml` (~11k URLs), `robots.txt`, per-page metadata + canonical, JSON-LD `Pharmacy` + `BreadcrumbList` | `src/app/sitemap.ts`, `src/seo/` |
 | Idempotent CSV importer + monthly refresh (GitHub Action) | `src/importer/`, `.github/workflows/refresh-data.yml` |
 | Error monitoring with Sentry (env-driven, off when no DSN) | `instrumentation*.ts`, `sentry.*.config.ts` |
@@ -75,25 +78,23 @@ Search NHS community pharmacies by postcode (sorted by distance), browse by area
 - **Typed Supabase client:** `createClient<Database>` with `src/data/database.types.ts`; column names exist only in the repository and mappers.
   Domain objects are camelCase; `snake_case` never leaks into the UI.
 - **Single data gateway:** `src/data/gateway.ts` is the only file pages use to get a repository/resolver (and it is `server-only`).
-- UI components are presentational (props in, markup out) and documented in Storybook; colours come only from design tokens.
+- UI components are presentational (props in, markup out) and documented in Storybook; colours come only from design tokens (CSS variables).
 - Route handlers and pages stay thin: parse input → call a service → render/return.
 - The importer talks to the DB through a `PharmacyWriter` interface, so it is tested with an in-memory fake and runs for real against Postgres.
 
-## Components, design tokens and Storybook
+## UI: shadcn/ui, design tokens and Storybook
 
-- **Components** (`src/components`) are presentational: they get everything through props (no data fetching, no Sentry, no business rules).
-  Small building blocks live in `src/components/ui` (`Button`, `Badge`, `Alert`, `Card`, `TextInput`, `CheckboxField`, `FieldList`, `Breadcrumbs`, ...);
-  feature components (`PharmacyCard`, `HoursTable`, `PharmacyDetails`, `SearchForm`, `AreaLinks`, ...) are built from them.
-  Pages load data, call services and pass the result down.
-- **Design tokens:** every colour is defined once in `src/design/tokens.ts` as a semantic name (`surface`, `fg`, `muted`, `line`, `brand`, `success`, ...)
-  with a **light** and a **dark** value. `tailwind.config.ts` turns them into CSS variables and class names (`bg-surface`, `text-muted`, `border-line`).
-  Components never use raw palette classes such as `text-slate-500`: a test (`tests/design-tokens.test.ts`) fails if they do, and it also checks that
-  both themes define the same tokens and that every text/background pair meets WCAG AA contrast (4.5:1).
-- **Themes:** follows the OS (`prefers-color-scheme`) by default; the header button cycles Auto / Light / Dark and remembers the choice
-  (a tiny inline script applies it before first paint, so there is no flash).
-- **Storybook:** `npm run storybook` (http://localhost:6006) shows every component in all its states (46 stories), whole screens assembled from them
-  (`Screens/Pages`), and the colour tokens with their contrast ratios (`Design/Colour tokens`). Use the **Theme** switch in the toolbar to flip light/dark.
-  `npm run build-storybook` builds a static copy (also run in CI).
+- **Stack:** Tailwind CSS 4 + [shadcn/ui](https://ui.shadcn.com) patterns (Radix primitives, `class-variance-authority`, `cn()`), `lucide-react` icons, Figtree font (self-hosted), `next-themes` for light/dark.
+- **Components** (`src/components`) are presentational: data comes in through props, no fetching or business rules. Primitives live in `src/components/ui`
+  (`Button`, `Badge`, `Card`, `Input`, `Select`, `SwitchField`, `Alert`, `Breadcrumb`, `DropdownMenu`, `Skeleton`, `PharmacyCross`, ...); feature components
+  (`PharmacyCard`, `SearchForm`, `HoursTable`, `AreaExplorer`, ...) are built from them. Pages load data and compose.
+- **Design idea:** a pharmacy sign shows a green cross when the pharmacy is open. The same cross is the logo, the open/closed marker on every card (lit = open now), the 404 icon, and the hero animation (switches on once on load, respects reduced motion).
+- **Design tokens:** all colours are CSS variables in `src/app/globals.css` (oklch, shadcn naming: `background`, `card`, `primary`, `muted`, ... plus `success`, `warning`, `cross`, `hero`) with a light and a dark value, mapped to Tailwind classes via `@theme inline`.
+  `tests/design-tokens.test.ts` checks that both themes define the same tokens, that each token is exposed to Tailwind, that every text/background pair meets WCAG AA (4.5:1) in both themes, and that components never use raw palette colours (`text-slate-500`, `#fff`, ...).
+- **UX details:** sticky header, skip-to-content link, theme menu (Light / Dark / System, no flash), search filters (Open now, hours known, radius 1-10 miles) in a plain GET form that works without JavaScript, skeleton loading state, Call / Directions buttons on every card, today's row highlighted in the opening hours, Call / Directions pinned to the bottom of the screen on phones, clear empty and error messages.
+- **Find near me:** "Use my location" (browser geolocation, coordinates are only sent to our own search URL), postcode autocomplete (`/api/postcode-suggest`, a validated proxy to postcodes.io) and a Leaflet/OpenStreetMap map on each pharmacy page with nearby pharmacies.
+- **Area map (like Google Maps):** an area page opens on the town centre and its most central pharmacies; moving or zooming the map reloads the list and pins for the visible rectangle (`/api/pharmacies/in-bounds`, nearest to the middle first, capped at 80). Filters: open now, opening hours known. Zoomed out too far it asks to zoom in. The A-Z list below stays for SEO.
+- **Storybook:** `npm run storybook` (http://localhost:6006): every component in all its states, whole screens (`Screens/Pages`), colour tokens. Use the **Theme** switch in the toolbar. `npm run build-storybook` is also run in CI.
 
 ## Database
 

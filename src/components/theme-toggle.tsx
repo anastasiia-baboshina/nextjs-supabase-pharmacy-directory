@@ -1,42 +1,42 @@
 "use client";
 
+import { Monitor, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { THEME_STORAGE_KEY, type ThemePreference } from "@/design/theme-script";
+import { Button } from "./ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
-const ORDER: ThemePreference[] = ["system", "light", "dark"];
-const LABEL: Record<ThemePreference, string> = { system: "Auto", light: "Light", dark: "Dark" };
+const LABEL = { light: "Light", dark: "Dark", system: "Auto" } as const;
+const ICON = { light: Sun, dark: Moon, system: Monitor } as const;
 
-function apply(pref: ThemePreference) {
-  const root = document.documentElement;
-  if (pref === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", pref);
-}
-
-/** Cycles Auto (follow the OS) -> Light -> Dark. The choice is remembered in localStorage. */
+/** A visible button that says which mode is on (icon + label) and opens a menu to change it. */
 export function ThemeToggle() {
-  const [pref, setPref] = useState<ThemePreference>("system");
-
-  useEffect(() => {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === "light" || saved === "dark") setPref(saved);
-  }, []);
-
-  function next() {
-    const n = ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length] as ThemePreference;
-    setPref(n);
-    if (n === "system") localStorage.removeItem(THEME_STORAGE_KEY);
-    else localStorage.setItem(THEME_STORAGE_KEY, n);
-    apply(n);
-  }
-
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const current = (mounted && (theme === "light" || theme === "dark") ? theme : "system") as keyof typeof LABEL;
+  const Icon = ICON[current];
   return (
-    <button
-      type="button"
-      onClick={next}
-      aria-label={`Colour theme: ${LABEL[pref]}. Click to change.`}
-      className="rounded-md border border-line px-2.5 py-1 text-xs text-muted hover:border-brand"
-    >
-      Theme: {LABEL[pref]}
-    </button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" className="h-10 px-3" aria-label={`Colour theme: ${LABEL[current]}. Change theme`}>
+          <Icon />
+          <span className="max-sm:sr-only">{LABEL[current]}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup value={mounted ? (theme ?? "system") : "system"} onValueChange={setTheme}>
+          <DropdownMenuRadioItem value="light">
+            <Sun /> Light
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="dark">
+            <Moon /> Dark
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="system">
+            <Monitor /> Auto (follow device)
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

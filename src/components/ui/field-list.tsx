@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 
-/** A bordered grid of label/value pairs (`<dl>`). */
+/** Label/value pairs as a semantic <dl>. */
 export function FieldList({ children }: { children: ReactNode }) {
-  return <dl className="grid gap-4 rounded-lg border border-line bg-surface p-5 sm:grid-cols-2">{children}</dl>;
+  return <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">{children}</dl>;
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div>
-      <dt className="text-xs uppercase tracking-wide text-faint">{label}</dt>
-      <dd className="mt-1">{children}</dd>
+    <div className={className}>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-medium">{children}</dd>
     </div>
   );
 }

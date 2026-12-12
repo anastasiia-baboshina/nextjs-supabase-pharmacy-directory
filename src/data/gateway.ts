@@ -1,6 +1,7 @@
 import "server-only";
 import { readPublicSupabaseEnv } from "@/config/env";
-import type { PharmacyRepository, PostcodeResolver } from "@/domain/ports";
+import type { PharmacyRepository, PlaceGeocoder, PostcodeResolver } from "@/domain/ports";
+import { createNominatimGeocoder } from "@/services/nominatim";
 import { createPostcodesIoResolver } from "@/services/postcodes-io";
 import { createPublicClient } from "./clients";
 import { createPharmacyRepository } from "./pharmacy-repository";
@@ -21,4 +22,11 @@ export function getPharmacyRepository(): PharmacyRepository {
 export function getPostcodeResolver(): PostcodeResolver {
   resolver ??= createPostcodesIoResolver();
   return resolver;
+}
+
+let geocoder: PlaceGeocoder | undefined;
+
+export function getPlaceGeocoder(): PlaceGeocoder {
+  geocoder ??= createNominatimGeocoder();
+  return geocoder;
 }

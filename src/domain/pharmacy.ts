@@ -35,6 +35,14 @@ export interface Page<T> {
   pageSize: number;
 }
 
+/** A map rectangle (what is visible on screen). */
+export interface Bounds {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}
+
 export interface LatLng {
   latitude: number;
   longitude: number;

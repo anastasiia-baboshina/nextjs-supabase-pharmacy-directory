@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { HoursTable } from "@/components/hours-table";
-import { PharmacyDetails } from "@/components/pharmacy-details";
+import { PharmacyActions, PharmacyDetails } from "@/components/pharmacy-details";
+import { PharmacyMapPanel } from "@/components/pharmacy-map-panel";
 import { PharmacyList } from "@/components/pharmacy-list";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { PageTitle, SectionTitle } from "@/components/ui/heading";
+import { PharmacyHeading } from "@/components/pharmacy-heading";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { SectionTitle } from "@/components/ui/heading";
 import { hasPublicSupabaseEnv, siteUrl } from "@/config/env";
 import { getPharmacyRepository } from "@/data/gateway";
 import { formatAddress } from "@/domain/format";
@@ -72,23 +74,50 @@ export default async function PharmacyPage({ params }: Props) {
           base,
         )}
       />
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, ...(p.town ? [{ label: p.town, href: `/area/${p.areaSlug}` }] : [])]} />
-      <PageTitle>{p.name}</PageTitle>
-      <div className="mt-6">
-        <PharmacyDetails pharmacy={p} />
+      <Breadcrumb
+        items={[
+          { label: "Home", href: "/" },
+          ...(p.town ? [{ label: p.town, href: `/area/${p.areaSlug}` }] : []),
+          { label: p.name },
+        ]}
+      />
+      <PharmacyHeading name={p.name} weekly={weekly} />
+      <p className="mt-2 text-lg text-muted-foreground">{formatAddress(p)}</p>
+      <div className="mt-5">
+        <PharmacyActions pharmacy={p} />
       </div>
 
-      {weekly && (
-        <section className="mt-8" aria-labelledby="hours-heading">
-          <SectionTitle id="hours-heading">Opening hours</SectionTitle>
-          <div className="mt-3">
+      <div className="mt-10 grid gap-10 md:grid-cols-2">
+        {weekly && (
+          <section aria-labelledby="hours-heading">
+            <SectionTitle id="hours-heading" className="mb-3">
+              Opening hours
+            </SectionTitle>
             <HoursTable weekly={weekly} />
-          </div>
+          </section>
+        )}
+        <section aria-labelledby="details-heading" className={weekly ? undefined : "md:col-span-2"}>
+          <SectionTitle id="details-heading" className="mb-3">
+            Details
+          </SectionTitle>
+          <PharmacyDetails pharmacy={p} />
+        </section>
+      </div>
+
+      {p.latitude !== null && p.longitude !== null && (
+        <section className="mt-10" aria-labelledby="map-heading">
+          <SectionTitle id="map-heading" className="mb-3">
+            On the map
+          </SectionTitle>
+          <PharmacyMapPanel
+            point={{ slug: p.slug, name: p.name, latitude: p.latitude, longitude: p.longitude }}
+            nearby={nearby.flatMap((n) => (n.latitude !== null && n.longitude !== null ? [{ slug: n.slug, name: n.name, latitude: n.latitude, longitude: n.longitude }] : []))}
+          />
         </section>
       )}
 
       {nearby.length > 0 && (
-        <section className="mt-10">
+        <section className="mt-12">
           <SectionTitle>Other pharmacies nearby</SectionTitle>
           <div className="mt-4">
             <PharmacyList items={nearby.map((n) => ({ pharmacy: n, distanceMetres: n.distanceMetres }))} />
