@@ -11,6 +11,7 @@ import { GoogleMapsLogo, OpenStreetMapLogo } from "./ui/brand-logos";
 import { cn } from "@/lib/utils";
 import { Crosshair, LocateFixed, Phone } from "lucide-react";
 import { Button } from "./ui/button";
+import { Skeleton } from "./ui/skeleton";
 import { SwitchField } from "./ui/switch-field";
 
 type Status = "loading" | "ok" | "too_wide" | "error";
@@ -181,7 +182,8 @@ export function AreaExplorer({ areaName, initialBounds }: { areaName: string; in
         Pharmacies in {areaName} on the map
       </h2>
       <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-4 py-3">
+        <div className="relative flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-4 py-3">
+          {status === "loading" && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 animate-pulse bg-primary motion-reduce:animate-none" />}
           <SwitchField label="Open now" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} />
           <SwitchField label="Opening hours known" checked={hoursOnly} onChange={(e) => setHoursOnly(e.target.checked)} />
           <p role="status" aria-live="polite" className="text-sm text-muted-foreground sm:ml-auto">
@@ -211,6 +213,17 @@ export function AreaExplorer({ areaName, initialBounds }: { areaName: string; in
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] lg:h-[calc(100vh-13rem)] lg:min-h-[32rem] lg:grid-cols-[22rem_minmax(0,1fr)]">
           <ul className="order-2 max-h-[60vh] divide-y overflow-y-auto lg:order-1 lg:max-h-none lg:border-r" aria-label="Pharmacies in the visible map area">
+            {status === "loading" &&
+              items.length === 0 &&
+              Array.from({ length: 6 }, (_, i) => (
+                <li key={`sk-${i}`} aria-hidden="true" className="flex items-center gap-3 px-3 py-3">
+                  <Skeleton className="size-5 rounded-sm" />
+                  <div className="flex-1 space-y-1.5">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3 w-full" />
+                  </div>
+                </li>
+              ))}
             {items.map(({ pharmacy: p, openNow }) => {
               const hasPoint = p.latitude !== null && p.longitude !== null;
               return (

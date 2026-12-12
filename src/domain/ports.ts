@@ -14,6 +14,10 @@ export interface PharmacyRepository {
   inBounds(bounds: Bounds, opts: { limit: number; onlyWithHours?: boolean }): Promise<Pharmacy[]>;
   /** Coordinates of every pharmacy in an area, to find its centre. */
   listAreaPoints(areaSlug: string): Promise<LatLng[]>;
+  /** Coordinates of every pharmacy in England (for the density map on the home page). */
+  listAllPoints(): Promise<LatLng[]>;
+  /** How many pharmacies have opening hours / how many there are in total. */
+  counts(): Promise<{ total: number; withHours: number }>;
   nearest(
     origin: LatLng,
     opts: { radiusMetres: number; limit: number; onlyWithHours?: boolean },

@@ -20,16 +20,19 @@ export interface SearchFormProps {
   location?: { lat: string; lng: string };
   /** Show the filters row (hidden on the home page to keep it simple). */
   showFilters?: boolean;
+  /** Larger input for the landing page. */
+  large?: boolean;
 }
 
 /** A plain GET form: works without JavaScript, and results stay linkable. */
-export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours = false, openNow = false, showFilters = true, location }: SearchFormProps) {
+export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours = false, openNow = false, showFilters = true, large = false, location }: SearchFormProps) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [radius, setRadius] = useState(String(radiusMiles));
   const [text, setText] = useState(defaultValue);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [locating, setLocating] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
   // Postcode autocomplete: ask our own /api/postcode-suggest (debounced). Failing quietly is fine, it is only a nicety.
@@ -64,7 +67,6 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
           }
         }
         router.push(`/search?${params}`);
-        setLocating(false);
       },
       (err) => {
         setLocating(false);
@@ -79,7 +81,7 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
   }
 
   return (
-    <form ref={formRef} action="/search" method="get" role="search" className="flex flex-col gap-4">
+    <form ref={formRef} action="/search" method="get" role="search" onSubmit={() => setSubmitting(true)} className="flex flex-col gap-4">
       {location && (
         <>
           <input type="hidden" name="lat" value={location.lat} />
@@ -103,12 +105,13 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
             placeholder="Your postcode, e.g. M1 1AE"
             autoComplete="postal-code"
             enterKeyHint="search"
-            className="h-12 pl-9 text-base"
+            className={large ? "h-14 pl-10 text-lg" : "h-12 pl-9 text-base"}
             required={!location}
           />
         </div>
-        <Button type="submit" size="lg">
-          <Search /> Find pharmacies
+        <Button type="submit" size="lg" disabled={submitting} className={large ? "h-14 px-7 text-base" : undefined}>
+          {submitting ? <LoaderCircle className="animate-spin motion-reduce:animate-none" /> : <Search />}
+          {submitting ? "Searching…" : "Find pharmacies"}
         </Button>
       </div>
       <datalist id="postcode-suggestions">

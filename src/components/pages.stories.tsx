@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Search } from "lucide-react";
 import { AreaLinks } from "./area-links";
 import { sampleAreas, samplePharmacy, sampleWeeklyHours } from "./fixtures";
-import { Hero } from "./hero";
 import { HoursTable } from "./hours-table";
 import { PharmacyActions, PharmacyDetails } from "./pharmacy-details";
 import { PharmacyList } from "./pharmacy-list";
@@ -40,9 +39,8 @@ export const Home: Story = {
   args: {
     children: (
       <>
-        <Hero title="Find a pharmacy near you" subtitle="NHS community pharmacies across England, nearest first. Enter your postcode.">
-          <SearchForm showFilters={false} />
-        </Hero>
+        <h1 className="max-w-2xl text-5xl leading-[1.03] font-extrabold tracking-tight text-balance">Find the nearest NHS pharmacy, and see if it&apos;s open</h1>
+        <div className="mt-7 max-w-xl"><SearchForm showFilters={false} large /></div>
         <section className="mt-12">
           <SectionTitle>Browse by area</SectionTitle>
           <div className="mt-4"><AreaLinks areas={sampleAreas} /></div>

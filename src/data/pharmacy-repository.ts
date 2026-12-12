@@ -108,6 +108,31 @@ export function createPharmacyRepository(db: TypedSupabase): PharmacyRepository 
       return (data ?? []).flatMap((r) => (r.latitude !== null && r.longitude !== null ? [{ latitude: r.latitude, longitude: r.longitude }] : []));
     },
 
+    async listAllPoints() {
+      const out: LatLng[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await db
+          .from("pharmacies")
+          .select("latitude, longitude")
+          .not("latitude", "is", null)
+          .not("longitude", "is", null)
+          .order("ods_code")
+          .range(from, from + PAGE - 1);
+        if (error) fail("listAllPoints", error);
+        const rows = data ?? [];
+        for (const r of rows) if (r.latitude !== null && r.longitude !== null) out.push({ latitude: r.latitude, longitude: r.longitude });
+        if (rows.length < PAGE) return out;
+      }
+    },
+
+    async counts() {
+      const total = await db.from("pharmacies").select("id", { count: "exact", head: true });
+      if (total.error) fail("counts", total.error);
+      const hours = await db.from("pharmacies").select("id", { count: "exact", head: true }).not("opening_hours", "is", null);
+      if (hours.error) fail("counts", hours.error);
+      return { total: total.count ?? 0, withHours: hours.count ?? 0 };
+    },
+
     async nearest(origin: LatLng, { radiusMetres, limit, onlyWithHours = false }): Promise<PharmacyWithDistance[]> {
       const { data, error } = await db.rpc("nearest_pharmacies", {
         p_lat: origin.latitude,
