@@ -6,8 +6,10 @@ import type { Bounds } from "@/domain/pharmacy";
 import { formatAddress } from "@/domain/format";
 import type { BoundsSearchResult, MapItem } from "@/services/map-search";
 import { CROSS_SVG } from "./pharmacy-map";
-import { PharmacyCard } from "./pharmacy-card";
-import { LocateFixed } from "lucide-react";
+import { PharmacyCross } from "./ui/pharmacy-cross";
+import { GoogleMapsLogo, OpenStreetMapLogo } from "./ui/brand-logos";
+import { cn } from "@/lib/utils";
+import { Crosshair, LocateFixed, Phone } from "lucide-react";
 import { Button } from "./ui/button";
 import { SwitchField } from "./ui/switch-field";
 
@@ -32,6 +34,17 @@ export function AreaExplorer({ areaName, initialBounds }: { areaName: string; in
   const [hoursOnly, setHoursOnly] = useState(false);
   const filters = useRef({ openOnly, hoursOnly });
   filters.current = { openOnly, hoursOnly };
+
+  const [provider, setProvider] = useState<"osm" | "google">("osm");
+  useEffect(() => {
+    const saved = localStorage.getItem("map-provider");
+    if (saved === "osm" || saved === "google") setProvider(saved);
+  }, []);
+  function chooseProvider(p: "osm" | "google") {
+    setProvider(p);
+    localStorage.setItem("map-provider", p);
+  }
+  const centre = { lat: (initialBounds.south + initialBounds.north) / 2, lng: (initialBounds.west + initialBounds.east) / 2 };
 
   const [items, setItems] = useState<MapItem[]>([]);
   const [truncated, setTruncated] = useState(false);
@@ -64,8 +77,9 @@ export function AreaExplorer({ areaName, initialBounds }: { areaName: string; in
     }
   }, []);
 
-  // Create the map once.
+  // Create the Leaflet map while OpenStreetMap is selected (it is removed when Google is shown, and rebuilt on return).
   useEffect(() => {
+    if (provider !== "osm") return;
     let cancelled = false;
     (async () => {
       const L = (await import("leaflet")).default;
@@ -96,7 +110,7 @@ export function AreaExplorer({ areaName, initialBounds }: { areaName: string; in
       map.current?.remove();
       map.current = null;
     };
-  }, [initialBounds, load]);
+  }, [initialBounds, load, provider]);
 
   // Filters changed: reload for the current view.
   useEffect(() => {
@@ -162,40 +176,100 @@ export function AreaExplorer({ areaName, initialBounds }: { areaName: string; in
             : `${items.length}${truncated ? "+" : ""} pharmacies in this view${truncated ? ". Zoom in to see all" : ""}`;
 
   return (
-    <section aria-labelledby="explorer-heading" className="mt-6">
+    <section aria-labelledby="explorer-heading" className="mt-6 xl:-mx-24">
       <h2 id="explorer-heading" className="sr-only">
         Pharmacies in {areaName} on the map
       </h2>
-      <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <SwitchField label="Open now" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} />
-        <SwitchField label="Opening hours known" checked={hoursOnly} onChange={(e) => setHoursOnly(e.target.checked)} />
-        <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
-          {message}
-        </p>
-        <Button type="button" variant="outline" size="sm" onClick={recentre}>
-          <LocateFixed /> Back to {areaName} centre
-        </Button>
-      </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-        <ul className="order-2 space-y-3 lg:order-1 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto lg:pr-1" aria-label="Pharmacies in the visible map area">
-          {items.map(({ pharmacy, openNow }) => (
-            <PharmacyCard
-              key={pharmacy.id}
-              pharmacy={pharmacy}
-              openNow={openNow}
-              onShowOnMap={pharmacy.latitude !== null && pharmacy.longitude !== null ? () => showOnMap(pharmacy.id, pharmacy.latitude!, pharmacy.longitude!) : undefined}
-            />
-          ))}
-        </ul>
-        <div className="order-1 lg:order-2">
-          <div
-            ref={mapEl}
-            role="region"
-            aria-label={`Map of pharmacies in ${areaName}`}
-            className="z-0 h-[45vh] w-full overflow-hidden rounded-xl border bg-muted lg:sticky lg:top-20 lg:h-[calc(100vh-11rem)]"
-          />
+      <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-4 py-3">
+          <SwitchField label="Open now" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} />
+          <SwitchField label="Opening hours known" checked={hoursOnly} onChange={(e) => setHoursOnly(e.target.checked)} />
+          <p role="status" aria-live="polite" className="text-sm text-muted-foreground sm:ml-auto">
+            {provider === "osm" ? message : "Google shows its own pharmacies. Switch to OpenStreetMap for filters and the list."}
+          </p>
+          <div role="radiogroup" aria-label="Map provider" className="inline-flex rounded-lg border bg-muted p-0.5">
+            {([["osm", "OpenStreetMap", OpenStreetMapLogo], ["google", "Google Maps", GoogleMapsLogo]] as const).map(([id, label, Logo]) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={provider === id}
+                onClick={() => chooseProvider(id)}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  provider === id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Logo className="size-4" />
+                {label}
+              </button>
+            ))}
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={recentre}>
+            <LocateFixed /> {areaName} centre
+          </Button>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)] lg:h-[calc(100vh-13rem)] lg:min-h-[32rem] lg:grid-cols-[22rem_minmax(0,1fr)]">
+          <ul className="order-2 max-h-[60vh] divide-y overflow-y-auto lg:order-1 lg:max-h-none lg:border-r" aria-label="Pharmacies in the visible map area">
+            {items.map(({ pharmacy: p, openNow }) => {
+              const hasPoint = p.latitude !== null && p.longitude !== null;
+              return (
+                <li key={p.id} className="flex items-center gap-3 px-3 py-2.5 hover:bg-accent/50">
+                  <PharmacyCross lit={openNow === true} className="size-5 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <a href={`/pharmacy/${p.slug}`} className="block truncate text-sm font-semibold hover:underline">
+                      {p.name}
+                    </a>
+                    <p className="truncate text-xs text-muted-foreground">{formatAddress(p)}</p>
+                    <p className={openNow === true ? "text-xs font-medium text-success" : "text-xs text-muted-foreground"}>
+                      {openNow === true ? "Open now" : openNow === false ? "Closed now" : "Hours not listed"}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    {hasPoint && (
+                      <IconAction label={`Show ${p.name} on map`} onClick={() => showOnMap(p.id, p.latitude!, p.longitude!)}>
+                        <Crosshair />
+                      </IconAction>
+                    )}
+                    {p.phone && (
+                      <IconAction label={`Call ${p.name}`} href={`tel:${p.phone.replace(/\s/g, "")}`}>
+                        <Phone />
+                      </IconAction>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="order-1 h-[50vh] lg:order-2 lg:h-full">
+            {provider === "osm" && (
+              <div ref={mapEl} role="region" aria-label={`Map of pharmacies in ${areaName}`} className="z-0 h-full w-full bg-muted" />
+            )}
+            {provider === "google" && (
+              <iframe
+                title={`Google Map of pharmacies in ${areaName}`}
+                src={`https://www.google.com/maps?q=pharmacy&ll=${centre.lat},${centre.lng}&z=14&output=embed`}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="h-full w-full bg-muted"
+              />
+            )}
+          </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function IconAction({ label, onClick, href, children }: { label: string; onClick?: () => void; href?: string; children: React.ReactNode }) {
+  const cls = "inline-flex size-9 items-center justify-center rounded-lg border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/40 outline-none [&_svg]:size-4";
+  return href ? (
+    <a href={href} aria-label={label} title={label} className={cls}>
+      {children}
+    </a>
+  ) : (
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={cls}>
+      {children}
+    </button>
   );
 }
