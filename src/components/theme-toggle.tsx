@@ -2,21 +2,30 @@
 
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
+const LABEL = { light: "Light", dark: "Dark", system: "Auto" } as const;
+const ICON = { light: Sun, dark: Moon, system: Monitor } as const;
+
+/** A visible button that says which mode is on (icon + label) and opens a menu to change it. */
 export function ThemeToggle() {
-  const { theme = "system", setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const current = (mounted && (theme === "light" || theme === "dark") ? theme : "system") as keyof typeof LABEL;
+  const Icon = ICON[current];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Change colour theme">
-          <Sun className="size-[1.15rem] scale-100 rotate-0 transition-transform dark:scale-0 dark:-rotate-90" />
-          <Moon className="absolute size-[1.15rem] scale-0 rotate-90 transition-transform dark:scale-100 dark:rotate-0" />
+        <Button variant="outline" size="sm" className="h-10 px-3" aria-label={`Colour theme: ${LABEL[current]}. Change theme`}>
+          <Icon />
+          <span className="max-sm:sr-only">{LABEL[current]}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+        <DropdownMenuRadioGroup value={mounted ? (theme ?? "system") : "system"} onValueChange={setTheme}>
           <DropdownMenuRadioItem value="light">
             <Sun /> Light
           </DropdownMenuRadioItem>
@@ -24,7 +33,7 @@ export function ThemeToggle() {
             <Moon /> Dark
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="system">
-            <Monitor /> System
+            <Monitor /> Auto (follow device)
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>

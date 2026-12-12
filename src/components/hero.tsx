@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** The cross is five squares that switch on one after another, once, when the page loads. */
+/** The hero cross: five lit squares (the intro splash plays the switching-on animation). */
 const SQUARES: { x: number; y: number }[] = [
   { x: 1, y: 0 },
   { x: 0, y: 1 },
@@ -21,8 +21,7 @@ function SignCross() {
           height={46}
           rx={8}
           fill="var(--cross)"
-          className="animate-cross-on"
-          style={{ animationDelay: `${150 + i * 140}ms` }}
+          style={{ filter: "drop-shadow(0 0 10px var(--cross))" }}
         />
       ))}
     </svg>

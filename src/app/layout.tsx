@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { IntroSplash, SPLASH_SEEN_SCRIPT } from "@/components/intro-splash";
+import { ThemeLab } from "@/components/dev/theme-lab";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { siteUrl } from "@/config/env";
@@ -17,6 +19,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-GB" suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_SEEN_SCRIPT }} />
+        <IntroSplash />
         <ThemeProvider>
           <a
             href="#content"
@@ -30,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </main>
           <SiteFooter />
         </ThemeProvider>
+        {process.env.NODE_ENV === "development" && <ThemeLab />}
       </body>
     </html>
   );

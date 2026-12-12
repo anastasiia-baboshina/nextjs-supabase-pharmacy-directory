@@ -15,7 +15,7 @@ export function SiteNav({ pathname: fixed }: { pathname?: string }) {
   const live = usePathname();
   const path = fixed ?? live ?? "/";
   return (
-    <nav aria-label="Main" className="flex items-center gap-1">
+    <nav aria-label="Main" className="flex items-center gap-1 rounded-xl border bg-muted p-1">
       {ITEMS.map(({ href, label, icon: Icon, match }) => {
         const active = match(path);
         return (
@@ -24,8 +24,8 @@ export function SiteNav({ pathname: fixed }: { pathname?: string }) {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              active ? "bg-accent text-accent-foreground" : "text-foreground/80 hover:bg-accent hover:text-accent-foreground",
+              "inline-flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:bg-card/60 hover:text-foreground",
             )}
           >
             <Icon aria-hidden="true" className="size-4" />
