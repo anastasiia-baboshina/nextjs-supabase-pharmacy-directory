@@ -1,6 +1,8 @@
 "use client";
 
-import { MapPin, Search } from "lucide-react";
+import { LoaderCircle, LocateFixed, MapPin, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -14,14 +16,74 @@ export interface SearchFormProps {
   radiusMiles?: number;
   onlyWithHours?: boolean;
   openNow?: boolean;
+  /** Set when the results are for "Use my location": kept in the URL when a filter changes. */
+  location?: { lat: string; lng: string };
   /** Show the filters row (hidden on the home page to keep it simple). */
   showFilters?: boolean;
 }
 
 /** A plain GET form: works without JavaScript, and results stay linkable. */
-export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours = false, openNow = false, showFilters = true }: SearchFormProps) {
+export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours = false, openNow = false, showFilters = true, location }: SearchFormProps) {
+  const router = useRouter();
+  const [text, setText] = useState(defaultValue);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  // Postcode autocomplete: ask our own /api/postcode-suggest (debounced). Failing quietly is fine, it is only a nicety.
+  useEffect(() => {
+    const q = text.trim();
+    if (q.length < 2 || q.length > 8) return setSuggestions([]);
+    const ctrl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/postcode-suggest?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+        .then((r) => r.json() as Promise<{ suggestions?: string[] }>)
+        .then((d) => setSuggestions(d.suggestions ?? []))
+        .catch(() => undefined);
+    }, 200);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [text]);
+
+  function locateMe(form: HTMLFormElement | null) {
+    setLocationError(null);
+    if (!("geolocation" in navigator)) return setLocationError("Your browser can't share its location. Enter a postcode instead.");
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const params = new URLSearchParams({ lat: pos.coords.latitude.toFixed(5), lng: pos.coords.longitude.toFixed(5) });
+        if (form) {
+          const data = new FormData(form);
+          for (const key of ["open", "hours", "radius"]) {
+            const v = data.get(key);
+            if (typeof v === "string" && v) params.set(key, v);
+          }
+        }
+        router.push(`/search?${params}`);
+        setLocating(false);
+      },
+      (err) => {
+        setLocating(false);
+        setLocationError(
+          err.code === err.PERMISSION_DENIED
+            ? "Location is blocked for this site. Allow it in your browser settings, or enter a postcode."
+            : "We couldn't get your location. Enter a postcode instead.",
+        );
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+    );
+  }
+
   return (
     <form action="/search" method="get" role="search" className="flex flex-col gap-4">
+      {location && (
+        <>
+          <input type="hidden" name="lat" value={location.lat} />
+          <input type="hidden" name="lng" value={location.lng} />
+        </>
+      )}
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Label htmlFor="postcode" className="sr-only">
@@ -31,25 +93,45 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
           <Input
             id="postcode"
             name="postcode"
-            defaultValue={defaultValue}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            list="postcode-suggestions"
+            spellCheck={false}
+            autoCapitalize="characters"
             placeholder="Your postcode, e.g. M1 1AE"
             autoComplete="postal-code"
             enterKeyHint="search"
             className="h-12 pl-9 text-base"
-            required
+            required={!location}
           />
         </div>
         <Button type="submit" size="lg">
           <Search /> Find pharmacies
         </Button>
       </div>
+      <datalist id="postcode-suggestions">
+        {suggestions.map((s) => (
+          <option key={s} value={s} />
+        ))}
+      </datalist>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" variant="outline" size="sm" disabled={locating} onClick={(e) => locateMe(e.currentTarget.form)}>
+          {locating ? <LoaderCircle className="animate-spin motion-reduce:animate-none" /> : <LocateFixed />}
+          {locating ? "Finding you…" : "Use my location"}
+        </Button>
+        {locationError && (
+          <p role="status" className="text-sm text-warning">
+            {locationError}
+          </p>
+        )}
+      </div>
       {showFilters && (
-        /* Filters apply immediately: changing one re-runs the search (only when there is a postcode to search for). */
+        /* Filters apply immediately: changing one re-runs the search (only when there is a postcode or a location to search from). */
         <div
           className="flex flex-wrap items-center gap-x-6 gap-y-3"
           onChange={(e) => {
             const form = e.currentTarget.closest("form");
-            if (form && (form.elements.namedItem("postcode") as HTMLInputElement | null)?.value.trim()) form.requestSubmit();
+            if (form && (location || (form.elements.namedItem("postcode") as HTMLInputElement | null)?.value.trim())) form.requestSubmit();
           }}
         >
           <SwitchField name="open" value="1" defaultChecked={openNow} label="Open now" />

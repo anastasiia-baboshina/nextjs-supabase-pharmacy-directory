@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { HoursTable } from "@/components/hours-table";
 import { PharmacyActions, PharmacyDetails } from "@/components/pharmacy-details";
+import { PharmacyMap } from "@/components/pharmacy-map";
 import { PharmacyList } from "@/components/pharmacy-list";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { PageTitle, SectionTitle } from "@/components/ui/heading";
@@ -101,6 +102,18 @@ export default async function PharmacyPage({ params }: Props) {
           <PharmacyDetails pharmacy={p} />
         </section>
       </div>
+
+      {p.latitude !== null && p.longitude !== null && (
+        <section className="mt-10" aria-labelledby="map-heading">
+          <SectionTitle id="map-heading" className="mb-3">
+            On the map
+          </SectionTitle>
+          <PharmacyMap
+            point={{ slug: p.slug, name: p.name, latitude: p.latitude, longitude: p.longitude }}
+            nearby={nearby.flatMap((n) => (n.latitude !== null && n.longitude !== null ? [{ slug: n.slug, name: n.name, latitude: n.latitude, longitude: n.longitude }] : []))}
+          />
+        </section>
+      )}
 
       {nearby.length > 0 && (
         <section className="mt-12">

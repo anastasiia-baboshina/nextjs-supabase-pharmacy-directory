@@ -89,6 +89,7 @@ Search NHS community pharmacies by postcode (sorted by distance), browse by area
 - **Design tokens:** all colours are CSS variables in `src/app/globals.css` (oklch, shadcn naming: `background`, `card`, `primary`, `muted`, ... plus `success`, `warning`, `cross`, `hero`) with a light and a dark value, mapped to Tailwind classes via `@theme inline`.
   `tests/design-tokens.test.ts` checks that both themes define the same tokens, that each token is exposed to Tailwind, that every text/background pair meets WCAG AA (4.5:1) in both themes, and that components never use raw palette colours (`text-slate-500`, `#fff`, ...).
 - **UX details:** sticky header, skip-to-content link, theme menu (Light / Dark / System, no flash), search filters (Open now, hours known, radius 1-10 miles) in a plain GET form that works without JavaScript, skeleton loading state, Call / Directions buttons on every card, today's row highlighted in the opening hours, Call / Directions pinned to the bottom of the screen on phones, clear empty and error messages.
+- **Find near me:** "Use my location" (browser geolocation, coordinates are only sent to our own search URL), postcode autocomplete (`/api/postcode-suggest`, a validated proxy to postcodes.io) and a Leaflet/OpenStreetMap map on each pharmacy page with nearby pharmacies.
 - **Storybook:** `npm run storybook` (http://localhost:6006): every component in all its states, whole screens (`Screens/Pages`), colour tokens. Use the **Theme** switch in the toolbar. `npm run build-storybook` is also run in CI.
 
 ## Database

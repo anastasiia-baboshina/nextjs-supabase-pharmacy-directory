@@ -64,3 +64,30 @@ describe("postcodes.io resolver", () => {
     await expect(down.resolve("M1 1AE")).rejects.toThrow(/HTTP 500/);
   });
 });
+
+import { isPlausibleUkLocation, searchNearCoordinates } from "@/services/search-service";
+
+describe("searchNearCoordinates (use my location)", () => {
+  const repo = { nearest: vi.fn(async () => []) };
+
+  it("searches around the coordinates", async () => {
+    const out = await searchNearCoordinates({ latitude: 53.48, longitude: -2.24 }, { repository: repo }, { radiusMetres: 3000, limit: 5 });
+    expect(out.kind).toBe("ok");
+    expect(repo.nearest).toHaveBeenCalledWith({ latitude: 53.48, longitude: -2.24 }, { radiusMetres: 3000, limit: 5, onlyWithHours: false });
+  });
+
+  it.each([
+    [{ latitude: 40.7, longitude: -74 }],
+    [{ latitude: Number.NaN, longitude: -2 }],
+    [{ latitude: 53, longitude: Number.POSITIVE_INFINITY }],
+  ])("rejects locations outside the UK / garbage: %j", async (origin) => {
+    repo.nearest.mockClear();
+    expect((await searchNearCoordinates(origin, { repository: repo })).kind).toBe("outside_england");
+    expect(repo.nearest).not.toHaveBeenCalled();
+  });
+
+  it("accepts London and the Isle of Man", () => {
+    expect(isPlausibleUkLocation({ latitude: 51.5, longitude: -0.12 })).toBe(true);
+    expect(isPlausibleUkLocation({ latitude: 54.15, longitude: -4.48 })).toBe(true);
+  });
+});

@@ -7,7 +7,7 @@ import { AlertCircle } from "lucide-react";
 import { PageTitle } from "@/components/ui/heading";
 import { getPharmacyRepository, getPostcodeResolver } from "@/data/gateway";
 import { isOpenNow } from "@/domain/opening-hours";
-import { searchNearPostcode } from "@/services/search-service";
+import { searchNearCoordinates, searchNearPostcode } from "@/services/search-service";
 
 export const metadata: Metadata = {
   title: "Pharmacies near a postcode",
@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 const MESSAGES = {
   invalid_postcode: { title: "Check the postcode", text: "That doesn't look like a UK postcode. Try something like “M1 1AE” or “SW1A 1AA”." },
   postcode_not_found: { title: "Postcode not found", text: "We couldn't find that postcode. Check it for typos and try again." },
+  outside_england: { title: "Location outside England", text: "Your location doesn't look like it's in the UK. Enter a postcode instead." },
   lookup_unavailable: { title: "Postcode lookup is unavailable", text: "This is temporary. Try again in a minute." },
 } as const;
 
@@ -24,17 +25,22 @@ const METRES_PER_MILE = 1609.344;
 const RADII = [1, 3, 5, 10];
 const SHOWN = 20;
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<{ postcode?: string; hours?: string; open?: string; radius?: string }> }) {
-  const { postcode: raw = "", hours, open, radius } = await searchParams;
+export default async function SearchPage({ searchParams }: { searchParams: Promise<{ postcode?: string; lat?: string; lng?: string; hours?: string; open?: string; radius?: string }> }) {
+  const { postcode: raw = "", lat, lng, hours, open, radius } = await searchParams;
   const openNow = open === "1";
   const onlyWithHours = hours === "1" || openNow; // "open now" can only be answered for pharmacies with known hours
   const radiusMiles = RADII.includes(Number(radius)) ? Number(radius) : 5;
-  const result = raw.trim()
-    ? await searchNearPostcode(raw, {
-        repository: getPharmacyRepository(),
-        resolver: getPostcodeResolver(),
-        reportError: (e) => Sentry.captureException(e),
-      }, { onlyWithHours, radiusMetres: Math.round(radiusMiles * METRES_PER_MILE), limit: openNow ? 60 : SHOWN })
+  const here = lat !== undefined && lng !== undefined ? { latitude: Number(lat), longitude: Number(lng) } : null;
+  const options = { onlyWithHours, radiusMetres: Math.round(radiusMiles * METRES_PER_MILE), limit: openNow ? 60 : SHOWN };
+  const deps = { repository: getPharmacyRepository(), resolver: getPostcodeResolver(), reportError: (e: unknown) => Sentry.captureException(e) };
+  // "Use my location" (lat/lng) wins over a typed postcode.
+  const located = here ? await searchNearCoordinates(here, deps, options) : null;
+  const result = located
+    ? located.kind === "ok"
+      ? ({ kind: "ok", postcode: "your location", origin: located.origin, results: located.results } as const)
+      : ({ kind: "outside_england" } as const)
+    : raw.trim()
+    ? await searchNearPostcode(raw, deps, options)
     : null;
 
   const shown =
@@ -51,7 +57,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       <div className="mb-4">
         <PageTitle>Pharmacies near you</PageTitle>
       </div>
-      <SearchForm defaultValue={raw} onlyWithHours={hours === "1"} openNow={openNow} radiusMiles={radiusMiles} />
+      <SearchForm defaultValue={raw} location={here && lat && lng ? { lat, lng } : undefined} onlyWithHours={hours === "1"} openNow={openNow} radiusMiles={radiusMiles} />
       <div className="mt-6" aria-live="polite">
         {result && result.kind !== "ok" && (
           <Alert variant="warning">
