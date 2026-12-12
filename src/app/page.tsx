@@ -7,11 +7,16 @@ import { binPoints, medianCentre } from "@/services/density";
 
 export const revalidate = 86_400;
 
+const MAP_EXTRA_SLUGS = ["newcastle-upon-tyne", "carlisle", "norwich", "brighton", "plymouth"];
+
 async function loadHome() {
   if (!hasPublicSupabaseEnv()) return null;
   const repo = getPharmacyRepository();
   const [areas, points, counts] = await Promise.all([repo.listAreas({ limit: 10 }), repo.listAllPoints(), repo.counts()]);
-  const centred = await Promise.all(areas.slice(0, 7).map(async (a) => ({ a, centre: medianCentre(await repo.listAreaPoints(a.slug)) })));
+  // The biggest areas plus a few landmarks far north and south, so the whole country is on the map.
+  const top = areas.slice(0, 7);
+  const extra = (await Promise.all(MAP_EXTRA_SLUGS.filter((slug) => !top.some((a) => a.slug === slug)).map((slug) => repo.getArea(slug)))).flatMap((a) => (a ? [a] : []));
+  const centred = await Promise.all([...top, ...extra].map(async (a) => ({ a, centre: medianCentre(await repo.listAreaPoints(a.slug)) })));
   const cities: MapCity[] = centred.flatMap(({ a, centre }) => (centre ? [{ name: a.name, slug: a.slug, ...centre }] : []));
   return { areas, counts, cells: binPoints(points), cities };
 }

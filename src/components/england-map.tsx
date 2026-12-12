@@ -19,6 +19,11 @@ const LABEL_SIDE: Record<string, "left" | "right" | "top" | "bottom"> = {
   nottingham: "right",
   leicester: "bottom",
   bristol: "left",
+  "newcastle-upon-tyne": "top",
+  carlisle: "left",
+  norwich: "bottom",
+  brighton: "bottom",
+  plymouth: "left",
 };
 
 const REF_LAT = 52.5;
@@ -58,7 +63,7 @@ export function EnglandMap({ cells, cities }: { cells: DensityCell[]; cities: Ma
             <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
               <path d="M-3 -9h6v6h6v6h-6v6h-6v-6h-6v-6h6z" transform="scale(0.8)" className="fill-cross stroke-background" strokeWidth={1.4} />
               <text x={label.x} y={label.y} textAnchor={label.anchor as "start"} className="fill-foreground text-[11px] font-bold group-hover:underline group-focus-visible:underline" paintOrder="stroke" stroke="var(--background)" strokeWidth={3.5} strokeLinejoin="round">
-                {c.name}
+                {c.name.replace(/ upon .*/i, "")}
               </text>
             </g>
           </Link>
