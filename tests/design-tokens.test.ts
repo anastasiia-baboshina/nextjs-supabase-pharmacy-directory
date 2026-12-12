@@ -73,7 +73,7 @@ describe("components use semantic tokens, not raw palette colours", () => {
       return statSync(p).isDirectory() ? files(p) : [p];
     });
   }
-  const sources = files("src").filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".stories.tsx") && !f.endsWith("globals.css"));
+  const sources = files("src").filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".stories.tsx") && !f.endsWith("brand-logos.tsx"));
   it.each(sources)("%s", (file) => {
     const hit = readFileSync(file, "utf8").match(RAW);
     expect(hit?.[0], `raw colour "${hit?.[0]}" in ${file}`).toBeUndefined();

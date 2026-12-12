@@ -120,7 +120,7 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
           {locating ? "Finding you…" : "Use my location"}
         </Button>
         {locationError && (
-          <p role="status" className="text-sm text-warning">
+          <p role="status" className="rounded-md bg-warning-soft px-2 py-1 text-sm text-warning">
             {locationError}
           </p>
         )}

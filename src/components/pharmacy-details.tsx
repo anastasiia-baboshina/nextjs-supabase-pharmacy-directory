@@ -5,7 +5,7 @@ import type { Pharmacy } from "@/domain/pharmacy";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
-import { ExternalLink } from "./ui/external-link";
+import { GoogleMapsLogo, OpenStreetMapLogo } from "./ui/brand-logos";
 import { Field, FieldList } from "./ui/field-list";
 
 function telHref(phone: string) {
@@ -58,13 +58,24 @@ export function PharmacyDetails({ pharmacy: p }: { pharmacy: Pharmacy }) {
               <span className="font-normal text-muted-foreground">Not listed</span>
             )}
           </Field>
-          <Field label="Maps">
-            <span className="flex flex-wrap gap-x-4 gap-y-1">
-              <ExternalLink href={googleMapsUrl(p)}>Google Maps</ExternalLink>
+          <Field label="Open in maps" className="sm:col-span-2">
+            <span className="inline-flex divide-x overflow-hidden rounded-lg border bg-card text-sm font-semibold">
+              <a href={googleMapsUrl(p)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 whitespace-nowrap px-3 py-2 transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset">
+                <GoogleMapsLogo className="size-5" />
+                Google Maps
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
               {p.latitude !== null && p.longitude !== null && (
-                <ExternalLink href={`https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=17/${p.latitude}/${p.longitude}`}>
+                <a
+                  href={`https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=17/${p.latitude}/${p.longitude}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 whitespace-nowrap px-3 py-2 transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                >
+                  <OpenStreetMapLogo className="size-5" />
                   OpenStreetMap
-                </ExternalLink>
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
               )}
             </span>
           </Field>

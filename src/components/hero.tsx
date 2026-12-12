@@ -31,15 +31,15 @@ function SignCross() {
 
 export function Hero({ title, subtitle, children }: { title: string; subtitle: string; children?: ReactNode }) {
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-hero px-6 py-10 text-hero-foreground sm:px-10 sm:py-14">
-      <div aria-hidden="true" className="pointer-events-none absolute top-8 right-8 hidden size-44 sm:block lg:size-56 lg:right-16">
+    <section className="relative overflow-hidden rounded-3xl bg-hero px-5 py-7 text-hero-foreground sm:px-8 sm:py-9">
+      <div aria-hidden="true" className="pointer-events-none absolute top-5 right-6 hidden size-28 sm:block lg:size-36 lg:right-10">
         <SignCross />
       </div>
       <div className="relative max-w-xl">
-        <h1 className="text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-5xl">{title}</h1>
-        <p className="mt-4 text-lg text-hero-muted">{subtitle}</p>
+        <h1 className="text-3xl leading-[1.1] font-extrabold tracking-tight text-balance sm:text-4xl">{title}</h1>
+        <p className="mt-2 text-base text-hero-muted sm:text-lg">{subtitle}</p>
       </div>
-      {children && <div className="relative mt-8 max-w-xl rounded-2xl bg-card p-3 text-card-foreground shadow-xl sm:p-4">{children}</div>}
+      {children && <div className="relative mt-5 max-w-xl">{children}</div>}
     </section>
   );
 }

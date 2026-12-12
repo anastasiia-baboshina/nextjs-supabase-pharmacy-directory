@@ -11,7 +11,7 @@ export default async function HomePage() {
   const areas = hasPublicSupabaseEnv() ? await getPharmacyRepository().listAreas({ limit: 24 }) : [];
   return (
     <>
-      <Hero title="Find a pharmacy near you" subtitle="NHS community pharmacies across England, nearest first. Enter your postcode.">
+      <Hero title="Find a pharmacy near you" subtitle="NHS community pharmacies across England, nearest first.">
         <SearchForm showFilters={false} />
       </Hero>
       {areas.length > 0 && (
