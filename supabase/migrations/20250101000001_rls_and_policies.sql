@@ -18,3 +18,8 @@ revoke all on public.pharmacies from anon, authenticated;
 grant select on public.pharmacies to anon, authenticated;
 
 revoke all on public.import_runs from anon, authenticated;
+
+-- The importer uses the service role. Grant explicitly so it works even when the project
+-- was created with "Grant API access to new tables automatically" switched off.
+grant all on public.pharmacies, public.import_runs to service_role;
+grant usage, select on all sequences in schema public to service_role;
