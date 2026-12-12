@@ -12,3 +12,7 @@ export function StoreGlyph({ store }: { store: "app-store" | "google-play" }) {
     </svg>
   );
 }
+
+/** Fixed colours for the favicon / touch icon (no CSS variables there). Match the logo tile and cross. */
+export const ICON_TILE = "#0e3b3a";
+export const ICON_CROSS = "#4ade80";
