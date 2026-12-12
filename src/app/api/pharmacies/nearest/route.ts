@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getPharmacyRepository, getPostcodeResolver } from "@/data/gateway";
 import { searchNearPostcode } from "@/services/search-service";
 
-/** GET /api/pharmacies/nearest?postcode=M1%201AE&limit=10  — thin adapter over the search service. */
+/** GET /api/pharmacies/nearest?postcode=M1%201AE&limit=10&hours=1 (hours=1: only branches with opening hours) — thin adapter over the search service. */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const limit = clampInt(params.get("limit"), 1, 50, 20);
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
       resolver: getPostcodeResolver(),
       reportError: (e) => Sentry.captureException(e),
     },
-    { limit },
+    { limit, onlyWithHours: params.get("hours") === "1" },
   );
 
   switch (result.kind) {

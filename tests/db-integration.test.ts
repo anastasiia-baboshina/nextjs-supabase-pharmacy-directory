@@ -24,7 +24,9 @@ function haversine(a: { latitude: number; longitude: number }, b: { latitude: nu
 describe.skipIf(!enabled)("database (RLS + PostGIS)", () => {
   const admin = () => createAdminClient(readAdminSupabaseEnv());
   const anon = () => createPublicClient(readPublicSupabaseEnv());
-  const centre = { latitude: 51.5074, longitude: -0.1278 }; // central London (fixture rows below)
+  // Fixtures sit on the Isle of Man, where the England dataset has no pharmacies,
+  // so the test also works against a fully imported database.
+  const centre = { latitude: 54.15, longitude: -4.48 };
 
   it("seeds fixture rows through the real importer, twice, with no duplicates", async () => {
     const csv =
@@ -33,9 +35,9 @@ describe.skipIf(!enabled)("database (RLS + PostGIS)", () => {
       "TST02,TEST MID,2 B ST,,LONDON,,E1 6AN,,2024-01-01\n" +
       "TST03,TEST FAR,3 C ST,,LONDON,,N1 9GU,,2024-01-01\n";
     const coords: Record<string, { latitude: number; longitude: number }> = {
-      "SW1A 1AA": { latitude: 51.501, longitude: -0.1416 },
-      "E1 6AN": { latitude: 51.5205, longitude: -0.0725 },
-      "N1 9GU": { latitude: 51.5338, longitude: -0.1213 },
+      "SW1A 1AA": { latitude: 54.1505, longitude: -4.4805 },
+      "E1 6AN": { latitude: 54.1560, longitude: -4.4700 },
+      "N1 9GU": { latitude: 54.1700, longitude: -4.4500 },
     };
     const geocoder = { geocode: async (ps: string[]) => new Map(ps.map((p) => [p, coords[p] ?? null])) };
     const writer = createSupabaseWriter(admin());
@@ -56,6 +58,18 @@ describe.skipIf(!enabled)("database (RLS + PostGIS)", () => {
       const expected = haversine(centre, { latitude: p.latitude!, longitude: p.longitude! });
       expect(Math.abs(p.distanceMetres - expected) / expected).toBeLessThan(0.005);
     }
+  });
+
+  it("only-with-hours filter returns just branches that have opening hours", async () => {
+    const hours = "Mo-Fr 09:00-17:00";
+    await admin().from("pharmacies").update({ opening_hours: hours }).eq("ods_code", "TST02");
+    const repo = createPharmacyRepository(anon());
+    const all = await repo.nearest(centre, { radiusMetres: 20_000, limit: 50 });
+    const filtered = await repo.nearest(centre, { radiusMetres: 20_000, limit: 50, onlyWithHours: true });
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.every((p) => p.openingHours !== null)).toBe(true);
+    expect(filtered.length).toBeLessThan(all.length);
+    expect(filtered.find((p) => p.odsCode === "TST02")?.openingHours).toBe(hours);
   });
 
   it("RLS: anon can read but cannot insert, update or delete", async () => {

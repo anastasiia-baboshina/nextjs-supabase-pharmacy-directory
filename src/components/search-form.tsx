@@ -1,6 +1,7 @@
-export function SearchForm({ defaultValue = "" }: { defaultValue?: string }) {
+export function SearchForm({ defaultValue = "", onlyWithHours = false }: { defaultValue?: string; onlyWithHours?: boolean }) {
   return (
-    <form action="/search" method="get" className="flex flex-col gap-2 sm:flex-row" role="search">
+    <form action="/search" method="get" className="flex flex-col gap-2" role="search">
+      <div className="flex flex-col gap-2 sm:flex-row">
       <label htmlFor="postcode" className="sr-only">
         UK postcode
       </label>
@@ -19,6 +20,11 @@ export function SearchForm({ defaultValue = "" }: { defaultValue?: string }) {
       >
         Find pharmacies
       </button>
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="hours" value="1" defaultChecked={onlyWithHours} className="h-4 w-4 accent-brand-600" />
+        Only pharmacies with opening hours
+      </label>
     </form>
   );
 }

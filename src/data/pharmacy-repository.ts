@@ -4,7 +4,7 @@ import type { TypedSupabase } from "./clients";
 import { toArea, toPharmacy, toPharmacyWithDistance } from "./mappers";
 
 const COLUMNS =
-  "id, ods_code, slug, name, address_line1, address_line2, town, county, postcode, phone, area_slug, latitude, longitude";
+  "id, ods_code, slug, name, address_line1, address_line2, town, county, postcode, phone, area_slug, latitude, longitude, opening_hours";
 const PAGE = 1000; // PostgREST default max rows per request
 
 function fail(op: string, error: { message: string }): never {
@@ -81,12 +81,13 @@ export function createPharmacyRepository(db: TypedSupabase): PharmacyRepository 
       return (data ?? []).map((r) => r.slug);
     },
 
-    async nearest(origin: LatLng, { radiusMetres, limit }): Promise<PharmacyWithDistance[]> {
+    async nearest(origin: LatLng, { radiusMetres, limit, onlyWithHours = false }): Promise<PharmacyWithDistance[]> {
       const { data, error } = await db.rpc("nearest_pharmacies", {
         p_lat: origin.latitude,
         p_lng: origin.longitude,
         p_max_distance_m: radiusMetres,
         p_limit: limit,
+        p_only_with_hours: onlyWithHours,
       });
       if (error) fail("nearest", error);
       // The SQL already orders by distance; sort again so the contract holds for any implementation.

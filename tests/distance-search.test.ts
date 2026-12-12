@@ -5,7 +5,7 @@ import type { NearestPharmacyRow } from "@/data/database.types";
 
 const row = (ods: string, d: number): NearestPharmacyRow => ({
   id: ods, ods_code: ods, slug: `p-${ods}`, name: ods, address_line1: "", address_line2: "", town: "", county: "",
-  postcode: "M1 1AE", phone: null, area_slug: "manchester", latitude: 53, longitude: -2, distance_m: d,
+  postcode: "M1 1AE", phone: null, area_slug: "manchester", latitude: 53, longitude: -2, opening_hours: null, distance_m: d,
 });
 
 describe("repository.nearest", () => {
@@ -24,7 +24,7 @@ describe("repository.nearest", () => {
     );
     expect(args).toEqual({
       fn: "nearest_pharmacies",
-      a: { p_lat: 53.48, p_lng: -2.24, p_max_distance_m: 8000, p_limit: 10 },
+      a: { p_lat: 53.48, p_lng: -2.24, p_max_distance_m: 8000, p_limit: 10, p_only_with_hours: false },
     });
     expect(out.map((p) => [p.odsCode, p.distanceMetres])).toEqual([["A", 90], ["B", 1200], ["C", 2500]]);
     expect(out[0]).toHaveProperty("areaSlug", "manchester"); // snake_case never leaks out of the data layer

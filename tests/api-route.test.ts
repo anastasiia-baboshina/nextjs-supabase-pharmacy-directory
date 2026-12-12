@@ -29,6 +29,15 @@ describe("GET /api/pharmacies/nearest", () => {
     expect(nearest).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ limit: 5 }));
   });
 
+  it("passes hours=1 through as onlyWithHours", async () => {
+    resolve.mockResolvedValue({ status: "found", location: { latitude: 53.4, longitude: -2.2 }, country: "England" });
+    nearest.mockResolvedValue([]);
+    await call("postcode=M1%201AE&hours=1");
+    expect(nearest).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ onlyWithHours: true }));
+    await call("postcode=M1%201AE");
+    expect(nearest).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ onlyWithHours: false }));
+  });
+
   it("400 for an invalid postcode, 404 for an unknown one", async () => {
     expect((await call("postcode=nope")).status).toBe(400);
     expect((await call("")).status).toBe(400);

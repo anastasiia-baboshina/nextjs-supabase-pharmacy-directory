@@ -15,7 +15,8 @@ Search NHS community pharmacies by postcode (sorted by distance), browse by area
 |---|---|
 | Home page with postcode search, popular areas | `src/app/page.tsx` |
 | Nearest pharmacies to a postcode (PostGIS, sorted by distance, invalid postcode handled) | `src/services/search-service.ts`, `supabase/migrations/…search_functions.sql` |
-| Pharmacy detail page per branch (ISR, 24h revalidate) | `src/app/pharmacy/[slug]` |
+| Pharmacy detail page per branch (ISR, 24h revalidate): address, phone, **opening hours table**, Google Maps / directions links | `src/app/pharmacy/[slug]` |
+| **"Only pharmacies with opening hours" filter** + "Open now" badge in search results (London time) | `src/app/search`, `src/domain/opening-hours.ts` |
 | Listing by area (ISR, paginated) | `src/app/area/[slug]` |
 | SEO: `sitemap.xml` (~11k URLs), `robots.txt`, per-page metadata + canonical, JSON-LD `Pharmacy` + `BreadcrumbList` | `src/app/sitemap.ts`, `src/seo/` |
 | Idempotent CSV importer + monthly refresh (GitHub Action) | `src/importer/`, `.github/workflows/refresh-data.yml` |
@@ -33,7 +34,12 @@ Search NHS community pharmacies by postcode (sorted by distance), browse by area
   (one list call + one detail call per pharmacy; ~11k calls, takes a few minutes). `data/sample-pharmacies.csv` is a **real** 300-row slice of that data
   (evenly spread across England) so you can try everything quickly. It is **not synthetic**.
 - **Coordinates** come from [postcodes.io](https://postcodes.io) (open data, free, no key) when importing. Only new/changed postcodes are looked up.
-- Limitations: no opening hours/services (not in ODS); phone is missing for ~5% of branches.
+- **Opening hours** are not part of ODS. They come from **OpenStreetMap** (© OpenStreetMap contributors, ODbL) via the Overpass API:
+  `npm run enrich:hours` downloads English pharmacies that have an `opening_hours` tag and matches them to ODS branches by **distance (≤ 250 m) and a shared word in the name**.
+  OSM rarely has the ODS code, so I chose precision over coverage: roughly **1 in 5 branches (~1,900 of 10,400)** get hours, and the rest show none.
+  Hours can be out of date, so every page says "please check with the pharmacy". Re-running only writes changes and clears hours that no longer match.
+- **Google Maps** links are plain URLs (search and directions). No API key, no Google script on the pages.
+- Limitations: no services data (not in ODS); phone is missing for ~5% of branches; hours only for matched branches.
 
 ## Architecture
 
@@ -78,6 +84,7 @@ Migrations are plain SQL in `supabase/migrations/` (apply in filename order):
 
 1. `…init_pharmacies.sql` — PostGIS, `pharmacies` (natural key `ods_code`, generated `geography` column + GiST index), `import_runs`.
 2. `…rls_and_policies.sql` — RLS on; **one** policy: `select` of active rows for `anon`/`authenticated`. No write policies, and write privileges are revoked.
+4. `…opening_hours.sql` — `opening_hours` columns; `nearest_pharmacies` gets an `p_only_with_hours` argument.
 3. `…search_functions.sql` — `nearest_pharmacies(lat, lng, max_distance_m, limit)` (`security invoker`, so RLS still applies) and the `pharmacy_areas` view.
 
 ## Run it locally
@@ -158,6 +165,7 @@ You need free accounts on GitHub, Supabase and Vercel (and optionally Sentry).
 cp .env.example .env.local     # fill the three Supabase values
 npm run fetch:ods              # ~11k pharmacies -> data/ods-full.csv (a few minutes)
 npm run import -- data/ods-full.csv --deactivate-missing
+npm run enrich:hours           # optional: opening hours from OpenStreetMap (~1 min)
 ```
 (Quick try first? `npm run import` uses the 300-row sample.)
 
@@ -199,6 +207,7 @@ What the import does (and why it is safe to re-run):
 - Upserts by `ods_code`, so there are never duplicates; re-running gives the same data.
 - Bad rows are rejected with their line number. If more than 5% are bad, **nothing is written** and the job fails.
 - Only new/changed postcodes are geocoded.
+- Opening hours are stored in separate columns that the importer never touches, so a refresh does not wipe them; `enrich:hours` updates them.
 - With `--deactivate-missing`, branches absent from the file become `is_active = false` (hidden by RLS, not deleted). It refuses to do this for files with < 1000 valid rows.
 - Each run is logged in the `import_runs` table. `--dry-run` validates without writing.
 - Pages refresh within 24 h (ISR). To refresh immediately, redeploy on Vercel.

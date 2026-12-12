@@ -16,20 +16,21 @@ const MESSAGES = {
   lookup_unavailable: "Postcode lookup is temporarily unavailable. Please try again in a minute.",
 } as const;
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<{ postcode?: string }> }) {
-  const { postcode: raw = "" } = await searchParams;
+export default async function SearchPage({ searchParams }: { searchParams: Promise<{ postcode?: string; hours?: string }> }) {
+  const { postcode: raw = "", hours } = await searchParams;
+  const onlyWithHours = hours === "1";
   const result = raw.trim()
     ? await searchNearPostcode(raw, {
         repository: getPharmacyRepository(),
         resolver: getPostcodeResolver(),
         reportError: (e) => Sentry.captureException(e),
-      })
+      }, { onlyWithHours })
     : null;
 
   return (
     <>
       <h1 className="mb-4 text-2xl font-bold">Pharmacies near you</h1>
-      <SearchForm defaultValue={raw} />
+      <SearchForm defaultValue={raw} onlyWithHours={onlyWithHours} />
       <div className="mt-6" aria-live="polite">
         {result && result.kind !== "ok" && (
           <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
@@ -40,8 +41,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <>
             <p className="mb-3 text-slate-600">
               {result.results.length === 0
-                ? `No pharmacies within 5 miles of ${result.postcode}.`
-                : `${result.results.length} nearest pharmacies to ${result.postcode}`}
+                ? `No ${onlyWithHours ? "pharmacies with known opening hours" : "pharmacies"} within 5 miles of ${result.postcode}.`
+                : `${result.results.length} nearest ${onlyWithHours ? "pharmacies with opening hours" : "pharmacies"} to ${result.postcode}`}
             </p>
             <ul className="space-y-3">
               {result.results.map((p) => (

@@ -1,8 +1,10 @@
 import type { Pharmacy } from "@/domain/pharmacy";
 import { formatAddress } from "@/domain/format";
+import { parseWeeklyHours } from "@/domain/opening-hours";
 
 /** schema.org `Pharmacy` (a LocalBusiness subtype) for a single branch. Pure function, easy to test. */
 export function pharmacyJsonLd(p: Pharmacy, baseUrl: string) {
+  const weekly = p.openingHours ? parseWeeklyHours(p.openingHours) : null;
   return {
     "@context": "https://schema.org",
     "@type": "Pharmacy",
@@ -21,6 +23,18 @@ export function pharmacyJsonLd(p: Pharmacy, baseUrl: string) {
     },
     ...(p.latitude !== null && p.longitude !== null
       ? { geo: { "@type": "GeoCoordinates", latitude: p.latitude, longitude: p.longitude } }
+      : {}),
+    ...(weekly
+      ? {
+          openingHoursSpecification: weekly.days.flatMap((d) =>
+            d.ranges.map((r) => ({
+              "@type": "OpeningHoursSpecification",
+              dayOfWeek: d.day,
+              opens: r.opens,
+              closes: r.closes,
+            })),
+          ),
+        }
       : {}),
     description: `${p.name}, ${formatAddress(p)}`,
   };

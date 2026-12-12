@@ -18,6 +18,8 @@ export interface SearchDeps {
 export interface SearchOptions {
   radiusMetres?: number;
   limit?: number;
+  /** Only branches whose opening hours we know. */
+  onlyWithHours?: boolean;
 }
 
 export const DEFAULT_RADIUS_METRES = 8_000; // ~5 miles
@@ -48,6 +50,7 @@ export async function searchNearPostcode(
   const results = await deps.repository.nearest(lookup.location, {
     radiusMetres: opts.radiusMetres ?? DEFAULT_RADIUS_METRES,
     limit: opts.limit ?? DEFAULT_LIMIT,
+    onlyWithHours: opts.onlyWithHours ?? false,
   });
   return { kind: "ok", postcode, origin: lookup.location, results };
 }

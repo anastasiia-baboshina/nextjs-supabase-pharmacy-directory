@@ -4,7 +4,7 @@ import type { NearestPharmacyRow, PharmacyRow } from "./database.types";
 type PharmacyFields = Pick<
   PharmacyRow,
   | "id" | "ods_code" | "slug" | "name" | "address_line1" | "address_line2" | "town" | "county"
-  | "postcode" | "phone" | "area_slug" | "latitude" | "longitude"
+  | "postcode" | "phone" | "area_slug" | "latitude" | "longitude" | "opening_hours"
 >;
 
 export function toPharmacy(r: PharmacyFields): Pharmacy {
@@ -22,6 +22,7 @@ export function toPharmacy(r: PharmacyFields): Pharmacy {
     areaSlug: r.area_slug,
     latitude: r.latitude,
     longitude: r.longitude,
+    openingHours: r.opening_hours,
   };
 }
 

@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               >
                 Open Government Licence v3.0
               </a>
-              . Postcode lookups by postcodes.io.
+              . Opening hours © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), available for about one in five pharmacies. Postcode lookups by postcodes.io.
             </p>
           </div>
         </footer>

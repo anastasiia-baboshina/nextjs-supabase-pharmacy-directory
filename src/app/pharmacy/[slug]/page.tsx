@@ -6,6 +6,8 @@ import { PharmacyCard } from "@/components/pharmacy-card";
 import { hasPublicSupabaseEnv, siteUrl } from "@/config/env";
 import { getPharmacyRepository } from "@/data/gateway";
 import { formatAddress } from "@/domain/format";
+import { googleMapsDirectionsUrl, googleMapsUrl } from "@/domain/maps";
+import { DAY_NAMES, formatRanges, parseWeeklyHours } from "@/domain/opening-hours";
 import { lookupPharmacyBySlug } from "@/services/pharmacy-page";
 import { breadcrumbJsonLd, pharmacyJsonLd } from "@/seo/structured-data";
 
@@ -46,6 +48,7 @@ export default async function PharmacyPage({ params }: Props) {
   if (found.kind === "not_found") notFound();
   const p = found.pharmacy;
   const base = siteUrl();
+  const weekly = p.openingHours ? parseWeeklyHours(p.openingHours) : null;
 
   const nearby =
     p.latitude !== null && p.longitude !== null
@@ -98,6 +101,22 @@ export default async function PharmacyPage({ params }: Props) {
           <dt className="text-xs uppercase tracking-wide text-slate-500">NHS ODS code</dt>
           <dd className="mt-1 font-mono">{p.odsCode}</dd>
         </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-slate-500">Google Maps</dt>
+          <dd className="mt-1 flex flex-wrap gap-x-4">
+            <a className="text-brand-700 hover:underline" href={googleMapsUrl(p)} target="_blank" rel="noopener noreferrer">
+              View on Google Maps ↗
+            </a>
+            <a
+              className="text-brand-700 hover:underline"
+              href={googleMapsDirectionsUrl(p)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Directions ↗
+            </a>
+          </dd>
+        </div>
         {p.latitude !== null && p.longitude !== null && (
           <div>
             <dt className="text-xs uppercase tracking-wide text-slate-500">Map</dt>
@@ -113,6 +132,29 @@ export default async function PharmacyPage({ params }: Props) {
           </div>
         )}
       </dl>
+
+      {weekly && (
+        <section className="mt-8" aria-labelledby="hours-heading">
+          <h2 id="hours-heading" className="text-xl font-semibold">
+            Opening hours
+          </h2>
+          <table className="mt-3 w-full max-w-md overflow-hidden rounded-lg border border-slate-200 bg-white text-sm">
+            <tbody>
+              {weekly.days.map((d, i) => (
+                <tr key={d.day} className="border-b border-slate-100 last:border-0">
+                  <th scope="row" className="px-4 py-2 text-left font-medium">
+                    {DAY_NAMES[i]}
+                  </th>
+                  <td className="px-4 py-2">{formatRanges(d.ranges)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-slate-500">
+            Opening hours © OpenStreetMap contributors (ODbL). They may be out of date or differ on bank holidays: please check with the pharmacy.
+          </p>
+        </section>
+      )}
 
       {nearby.length > 0 && (
         <section className="mt-10">

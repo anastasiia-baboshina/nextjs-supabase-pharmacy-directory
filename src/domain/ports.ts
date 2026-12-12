@@ -10,7 +10,10 @@ export interface PharmacyRepository {
   /** Slugs (+ last change date) of every active pharmacy, for the sitemap. */
   listAllSlugs(): Promise<{ slug: string; lastChanged: string | null }[]>;
   listFeaturedSlugs(limit: number): Promise<string[]>;
-  nearest(origin: LatLng, opts: { radiusMetres: number; limit: number }): Promise<PharmacyWithDistance[]>;
+  nearest(
+    origin: LatLng,
+    opts: { radiusMetres: number; limit: number; onlyWithHours?: boolean },
+  ): Promise<PharmacyWithDistance[]>;
 }
 
 export type PostcodeLookup =

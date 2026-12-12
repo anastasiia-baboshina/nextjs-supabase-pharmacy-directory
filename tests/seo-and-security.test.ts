@@ -9,7 +9,7 @@ import { pharmacyJsonLd, serializeJsonLd } from "@/seo/structured-data";
 const p: Pharmacy = {
   id: "1", odsCode: "FA019", slug: "galexa-pharmacy-fa019", name: "Galexa Pharmacy",
   addressLine1: "61 Annesley Road", addressLine2: "Hucknall", town: "Nottingham", county: "",
-  postcode: "NG15 7DR", phone: "01159 638700", areaSlug: "nottingham", latitude: 53.04, longitude: -1.2,
+  postcode: "NG15 7DR", phone: "01159 638700", areaSlug: "nottingham", latitude: 53.04, longitude: -1.2, openingHours: "Mo-Fr 08:30-13:00,14:00-18:00; Sa 08:30-13:00",
 };
 
 describe("JSON-LD", () => {

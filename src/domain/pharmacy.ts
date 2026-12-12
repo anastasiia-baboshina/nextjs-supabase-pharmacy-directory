@@ -14,6 +14,8 @@ export interface Pharmacy {
   areaSlug: string;
   latitude: number | null;
   longitude: number | null;
+  /** OpenStreetMap-syntax opening hours, when we could match the branch (about 1 in 5). */
+  openingHours: string | null;
 }
 
 export interface PharmacyWithDistance extends Pharmacy {

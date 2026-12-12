@@ -17,6 +17,9 @@ export type PharmacyRow = {
   area_slug: string;
   latitude: number | null;
   longitude: number | null;
+  opening_hours: string | null;
+  opening_hours_source: string | null;
+  opening_hours_updated_at: string | null;
   is_active: boolean;
   source_changed: string | null;
   last_seen_at: string;
@@ -28,9 +31,14 @@ export type PharmacyRow = {
 export type PharmacyInsert = Omit<
   PharmacyRow,
   "id" | "created_at" | "updated_at" | "last_seen_at" | "is_active" | "source_changed" | "phone" | "latitude" | "longitude"
+  | "opening_hours" | "opening_hours_source" | "opening_hours_updated_at"
 > &
   Partial<
-    Pick<PharmacyRow, "id" | "last_seen_at" | "is_active" | "source_changed" | "phone" | "latitude" | "longitude">
+    Pick<
+      PharmacyRow,
+      | "id" | "last_seen_at" | "is_active" | "source_changed" | "phone" | "latitude" | "longitude"
+      | "opening_hours" | "opening_hours_source" | "opening_hours_updated_at"
+    >
   >;
 
 export type ImportRunRow = {
@@ -47,7 +55,7 @@ export type ImportRunRow = {
 export type NearestPharmacyRow = Pick<
   PharmacyRow,
   | "id" | "ods_code" | "slug" | "name" | "address_line1" | "address_line2" | "town" | "county"
-  | "postcode" | "phone" | "area_slug" | "latitude" | "longitude"
+  | "postcode" | "phone" | "area_slug" | "latitude" | "longitude" | "opening_hours"
 > & { distance_m: number };
 
 export type Database = {
@@ -74,7 +82,13 @@ export type Database = {
     };
     Functions: {
       nearest_pharmacies: {
-        Args: { p_lat: number; p_lng: number; p_max_distance_m?: number; p_limit?: number };
+        Args: {
+          p_lat: number;
+          p_lng: number;
+          p_max_distance_m?: number;
+          p_limit?: number;
+          p_only_with_hours?: boolean;
+        };
         Returns: NearestPharmacyRow[];
       };
     };

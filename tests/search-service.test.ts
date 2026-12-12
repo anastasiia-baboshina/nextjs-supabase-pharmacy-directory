@@ -6,7 +6,7 @@ import { createPostcodesIoResolver } from "@/services/postcodes-io";
 
 const ph = (id: string, d: number): PharmacyWithDistance => ({
   id, odsCode: id, slug: id, name: id, addressLine1: "", addressLine2: "", town: "", county: "",
-  postcode: "M1 1AE", phone: null, areaSlug: "x", latitude: 53, longitude: -2, distanceMetres: d,
+  postcode: "M1 1AE", phone: null, areaSlug: "x", latitude: 53, longitude: -2, openingHours: null, distanceMetres: d,
 });
 
 const found: PostcodeResolver = {
@@ -20,7 +20,7 @@ describe("searchNearPostcode", () => {
     expect(res.kind).toBe("ok");
     if (res.kind !== "ok") return;
     expect(res.postcode).toBe("M1 1AE");
-    expect(nearest).toHaveBeenCalledWith({ latitude: 53.48, longitude: -2.24 }, { radiusMetres: 8000, limit: 20 });
+    expect(nearest).toHaveBeenCalledWith({ latitude: 53.48, longitude: -2.24 }, { radiusMetres: 8000, limit: 20, onlyWithHours: false });
     expect(res.results.map((r) => r.id)).toEqual(["a", "b", "c"]);
   });
 
