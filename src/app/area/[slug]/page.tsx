@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AreaListing, loadArea } from "@/components/area-listing";
+import { AreaPage as AreaPageContent, loadArea } from "../area-page";
 import { hasPublicSupabaseEnv } from "@/config/env";
 import { getPharmacyRepository } from "@/data/gateway";
 
@@ -31,5 +31,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AreaPage({ params }: Props) {
   const { slug } = await params;
-  return <AreaListing slug={slug} page={1} />;
+  return <AreaPageContent slug={slug} page={1} />;
 }

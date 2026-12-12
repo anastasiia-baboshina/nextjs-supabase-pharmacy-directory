@@ -8,3 +8,6 @@ next-env.d.ts
 data/ods-full.csv
 coverage
 .vercel
+
+*storybook.log
+storybook-static

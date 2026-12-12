@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { StatusMessage } from "@/components/ui/status-message";
 
 export default function NotFound() {
   return (
-    <div className="py-16 text-center">
-      <h1 className="text-3xl font-bold">Page not found</h1>
-      <p className="mt-2 text-slate-600">We couldn&apos;t find what you were looking for.</p>
-      <Link href="/" className="mt-6 inline-block text-brand-700 underline">
-        Back to search
-      </Link>
-    </div>
+    <StatusMessage
+      title="Page not found"
+      action={
+        <Link href="/" className="text-brand-text underline">
+          Back to search
+        </Link>
+      }
+    >
+      We couldn&apos;t find what you were looking for.
+    </StatusMessage>
   );
 }

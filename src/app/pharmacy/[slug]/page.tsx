@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
-import { PharmacyCard } from "@/components/pharmacy-card";
+import { HoursTable } from "@/components/hours-table";
+import { PharmacyDetails } from "@/components/pharmacy-details";
+import { PharmacyList } from "@/components/pharmacy-list";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { PageTitle, SectionTitle } from "@/components/ui/heading";
 import { hasPublicSupabaseEnv, siteUrl } from "@/config/env";
 import { getPharmacyRepository } from "@/data/gateway";
 import { formatAddress } from "@/domain/format";
-import { googleMapsDirectionsUrl, googleMapsUrl } from "@/domain/maps";
-import { DAY_NAMES, formatRanges, parseWeeklyHours } from "@/domain/opening-hours";
+import { parseWeeklyHours } from "@/domain/opening-hours";
 import { lookupPharmacyBySlug } from "@/services/pharmacy-page";
 import { breadcrumbJsonLd, pharmacyJsonLd } from "@/seo/structured-data";
 
@@ -70,100 +72,27 @@ export default async function PharmacyPage({ params }: Props) {
           base,
         )}
       />
-      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-slate-500">
-        <Link href="/" className="hover:underline">Home</Link>
-        {p.town && (
-          <>
-            {" / "}
-            <Link href={`/area/${p.areaSlug}`} className="hover:underline">{p.town}</Link>
-          </>
-        )}
-      </nav>
-      <h1 className="text-3xl font-bold">{p.name}</h1>
-      <dl className="mt-6 grid gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-2">
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-slate-500">Address</dt>
-          <dd className="mt-1">{formatAddress(p)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-slate-500">Phone</dt>
-          <dd className="mt-1">
-            {p.phone ? (
-              <a href={`tel:${p.phone.replace(/\s+/g, "")}`} className="text-brand-700 hover:underline">
-                {p.phone}
-              </a>
-            ) : (
-              "Not listed"
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-slate-500">NHS ODS code</dt>
-          <dd className="mt-1 font-mono">{p.odsCode}</dd>
-        </div>
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-slate-500">Google Maps</dt>
-          <dd className="mt-1 flex flex-wrap gap-x-4">
-            <a className="text-brand-700 hover:underline" href={googleMapsUrl(p)} target="_blank" rel="noopener noreferrer">
-              View on Google Maps ↗
-            </a>
-            <a
-              className="text-brand-700 hover:underline"
-              href={googleMapsDirectionsUrl(p)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Directions ↗
-            </a>
-          </dd>
-        </div>
-        {p.latitude !== null && p.longitude !== null && (
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-slate-500">Map</dt>
-            <dd className="mt-1">
-              <a
-                className="text-brand-700 hover:underline"
-                href={`https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=17/${p.latitude}/${p.longitude}`}
-                rel="noopener noreferrer"
-              >
-                View on OpenStreetMap
-              </a>
-            </dd>
-          </div>
-        )}
-      </dl>
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, ...(p.town ? [{ label: p.town, href: `/area/${p.areaSlug}` }] : [])]} />
+      <PageTitle>{p.name}</PageTitle>
+      <div className="mt-6">
+        <PharmacyDetails pharmacy={p} />
+      </div>
 
       {weekly && (
         <section className="mt-8" aria-labelledby="hours-heading">
-          <h2 id="hours-heading" className="text-xl font-semibold">
-            Opening hours
-          </h2>
-          <table className="mt-3 w-full max-w-md overflow-hidden rounded-lg border border-slate-200 bg-white text-sm">
-            <tbody>
-              {weekly.days.map((d, i) => (
-                <tr key={d.day} className="border-b border-slate-100 last:border-0">
-                  <th scope="row" className="px-4 py-2 text-left font-medium">
-                    {DAY_NAMES[i]}
-                  </th>
-                  <td className="px-4 py-2">{formatRanges(d.ranges)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs text-slate-500">
-            Opening hours © OpenStreetMap contributors (ODbL). They may be out of date or differ on bank holidays: please check with the pharmacy.
-          </p>
+          <SectionTitle id="hours-heading">Opening hours</SectionTitle>
+          <div className="mt-3">
+            <HoursTable weekly={weekly} />
+          </div>
         </section>
       )}
 
       {nearby.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-xl font-semibold">Other pharmacies nearby</h2>
-          <ul className="mt-4 space-y-3">
-            {nearby.map((n) => (
-              <PharmacyCard key={n.id} pharmacy={n} distanceMetres={n.distanceMetres} />
-            ))}
-          </ul>
+          <SectionTitle>Other pharmacies nearby</SectionTitle>
+          <div className="mt-4">
+            <PharmacyList items={nearby.map((n) => ({ pharmacy: n, distanceMetres: n.distanceMetres }))} />
+          </div>
         </section>
       )}
     </>

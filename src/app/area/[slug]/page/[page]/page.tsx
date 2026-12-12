@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AreaListing, loadArea } from "@/components/area-listing";
+import { AreaPage as AreaPageContent, loadArea } from "../../../area-page";
 
 export const revalidate = 86_400;
 export const dynamicParams = true;
@@ -23,5 +23,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AreaPageN({ params }: Props) {
   const { slug, page } = await params;
-  return <AreaListing slug={slug} page={Number(page)} />;
+  return <AreaPageContent slug={slug} page={Number(page)} />;
 }

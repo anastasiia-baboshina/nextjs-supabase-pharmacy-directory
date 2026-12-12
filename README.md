@@ -75,8 +75,25 @@ Search NHS community pharmacies by postcode (sorted by distance), browse by area
 - **Typed Supabase client:** `createClient<Database>` with `src/data/database.types.ts`; column names exist only in the repository and mappers.
   Domain objects are camelCase; `snake_case` never leaks into the UI.
 - **Single data gateway:** `src/data/gateway.ts` is the only file pages use to get a repository/resolver (and it is `server-only`).
+- UI components are presentational (props in, markup out) and documented in Storybook; colours come only from design tokens.
 - Route handlers and pages stay thin: parse input → call a service → render/return.
 - The importer talks to the DB through a `PharmacyWriter` interface, so it is tested with an in-memory fake and runs for real against Postgres.
+
+## Components, design tokens and Storybook
+
+- **Components** (`src/components`) are presentational: they get everything through props (no data fetching, no Sentry, no business rules).
+  Small building blocks live in `src/components/ui` (`Button`, `Badge`, `Alert`, `Card`, `TextInput`, `CheckboxField`, `FieldList`, `Breadcrumbs`, ...);
+  feature components (`PharmacyCard`, `HoursTable`, `PharmacyDetails`, `SearchForm`, `AreaLinks`, ...) are built from them.
+  Pages load data, call services and pass the result down.
+- **Design tokens:** every colour is defined once in `src/design/tokens.ts` as a semantic name (`surface`, `fg`, `muted`, `line`, `brand`, `success`, ...)
+  with a **light** and a **dark** value. `tailwind.config.ts` turns them into CSS variables and class names (`bg-surface`, `text-muted`, `border-line`).
+  Components never use raw palette classes such as `text-slate-500`: a test (`tests/design-tokens.test.ts`) fails if they do, and it also checks that
+  both themes define the same tokens and that every text/background pair meets WCAG AA contrast (4.5:1).
+- **Themes:** follows the OS (`prefers-color-scheme`) by default; the header button cycles Auto / Light / Dark and remembers the choice
+  (a tiny inline script applies it before first paint, so there is no flash).
+- **Storybook:** `npm run storybook` (http://localhost:6006) shows every component in all its states (46 stories), whole screens assembled from them
+  (`Screens/Pages`), and the colour tokens with their contrast ratios (`Design/Colour tokens`). Use the **Theme** switch in the toolbar to flip light/dark.
+  `npm run build-storybook` builds a static copy (also run in CI).
 
 ## Database
 
@@ -117,7 +134,7 @@ npm run import                     # loads data/sample-pharmacies.csv (needs int
 npm run dev                        # http://localhost:3000
 ```
 
-Useful scripts: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run scan:bundle`, `npm run smoke` (against a running server).
+Useful scripts: `npm run storybook`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run scan:bundle`, `npm run smoke` (against a running server).
 
 ### Tests
 
@@ -238,6 +255,8 @@ src/data/        typed Supabase clients, repository, mappers, gateway
 src/services/    use cases (search, page lookup), postcodes.io client
 src/importer/    CSV parse/validate, geocoder, run-import, Supabase writer
 src/seo/         JSON-LD builders
+src/design/      colour tokens (light + dark), theme script, token story
+src/components/  presentational components + Storybook stories (ui/ = primitives)
 src/app/         pages, route handlers, sitemap, robots
 scripts/         fetch-ods, import-pharmacies, scan-bundle, smoke
 supabase/migrations/   SQL schema, RLS, functions

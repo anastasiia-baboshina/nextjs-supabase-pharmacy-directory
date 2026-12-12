@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import * as Sentry from "@sentry/nextjs";
-import { PharmacyCard } from "@/components/pharmacy-card";
+import { PharmacyList } from "@/components/pharmacy-list";
 import { SearchForm } from "@/components/search-form";
+import { Alert } from "@/components/ui/alert";
+import { PageTitle } from "@/components/ui/heading";
 import { getPharmacyRepository, getPostcodeResolver } from "@/data/gateway";
+import { isOpenNow } from "@/domain/opening-hours";
 import { searchNearPostcode } from "@/services/search-service";
 
 export const metadata: Metadata = {
@@ -29,26 +32,26 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Pharmacies near you</h1>
+      <div className="mb-4">
+        <PageTitle>Pharmacies near you</PageTitle>
+      </div>
       <SearchForm defaultValue={raw} onlyWithHours={onlyWithHours} />
       <div className="mt-6" aria-live="polite">
-        {result && result.kind !== "ok" && (
-          <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
-            {MESSAGES[result.kind]}
-          </p>
-        )}
+        {result && result.kind !== "ok" && <Alert>{MESSAGES[result.kind]}</Alert>}
         {result?.kind === "ok" && (
           <>
-            <p className="mb-3 text-slate-600">
+            <p className="mb-3 text-muted">
               {result.results.length === 0
                 ? `No ${onlyWithHours ? "pharmacies with known opening hours" : "pharmacies"} within 5 miles of ${result.postcode}.`
                 : `${result.results.length} nearest ${onlyWithHours ? "pharmacies with opening hours" : "pharmacies"} to ${result.postcode}`}
             </p>
-            <ul className="space-y-3">
-              {result.results.map((p) => (
-                <PharmacyCard key={p.id} pharmacy={p} distanceMetres={p.distanceMetres} />
-              ))}
-            </ul>
+            <PharmacyList
+              items={result.results.map((p) => ({
+                pharmacy: p,
+                distanceMetres: p.distanceMetres,
+                openNow: p.openingHours ? isOpenNow(p.openingHours) : null,
+              }))}
+            />
           </>
         )}
       </div>

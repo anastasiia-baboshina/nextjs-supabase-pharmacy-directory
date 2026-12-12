@@ -1,29 +1,21 @@
 import Link from "next/link";
 
-export function Pagination({
-  page,
-  totalPages,
-  hrefFor,
-}: {
-  page: number;
-  totalPages: number;
-  hrefFor: (page: number) => string;
-}) {
+export function Pagination({ page, totalPages, hrefFor }: { page: number; totalPages: number; hrefFor: (page: number) => string }) {
   if (totalPages <= 1) return null;
   return (
     <nav aria-label="Pagination" className="mt-6 flex items-center justify-between text-sm">
       {page > 1 ? (
-        <Link href={hrefFor(page - 1)} rel="prev" className="text-brand-700 hover:underline">
+        <Link href={hrefFor(page - 1)} rel="prev" className="text-brand-text hover:underline">
           ← Previous
         </Link>
       ) : (
         <span />
       )}
-      <span className="text-slate-600">
+      <span className="text-muted">
         Page {page} of {totalPages}
       </span>
       {page < totalPages ? (
-        <Link href={hrefFor(page + 1)} rel="next" className="text-brand-700 hover:underline">
+        <Link href={hrefFor(page + 1)} rel="next" className="text-brand-text hover:underline">
           Next →
         </Link>
       ) : (
