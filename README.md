@@ -21,6 +21,8 @@ Find the nearest NHS pharmacy and see if it is open. A demo directory of **10,44
 - **Safe by design:** row-level security (public read-only), the service key never reaches the browser, and a bundle scan in CI checks it.
 - **Data refresh:** idempotent importer plus a monthly GitHub Action.
 
+> **Licence:** code is MIT (see `LICENSE`). The data keeps its own licences: NHS ODS and ONS under OGL v3.0, opening hours and maps © OpenStreetMap contributors (ODbL).
+
 > **This is a demo** built on open data (NHS ODS, OpenStreetMap, ONS). It is not an official NHS service and not medical advice.
 > Real client work is under NDA, so this repo shows how I structure, secure and ship this kind of site.
 
