@@ -27,7 +27,7 @@ const PAIRS: [string, string][] = [
 ];
 
 describe("design tokens (src/app/globals.css)", () => {
-  it("shipped palette is exactly what the Theme lab generator produces for the default numbers", () => {
+  it("shipped palette is exactly what the theme generator produces for the default numbers", () => {
     const { light: l, dark: d } = generateTheme(DEFAULT_THEME_PARAMS);
     expect(light).toMatchObject(l);
     expect(dark).toMatchObject(d);

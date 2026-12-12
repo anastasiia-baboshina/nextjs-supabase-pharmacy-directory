@@ -115,6 +115,7 @@
   }
   html {
     scroll-behavior: smooth;
+    background-color: var(--background);
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;

@@ -1,7 +1,7 @@
 /**
  * Generates the whole colour palette (light + dark) from a handful of numbers.
  * The shipped palette in src/app/globals.css is exactly generateTheme(DEFAULT_THEME_PARAMS) (a test checks it),
- * and the dev-only Theme lab (src/components/dev/theme-lab.tsx) edits these numbers live.
+ * and `themeToCss` turns them into the CSS in globals.css (a test keeps the two in sync).
  */
 export interface ThemeParams {
   /** Brand colour hue, 0-360 (156 = green, 190 = teal, 245 = blue). */

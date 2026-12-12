@@ -1,4 +1,4 @@
-/** oklch -> WCAG relative luminance / contrast. Used by the colour tests and the dev Theme lab. */
+/** oklch -> WCAG relative luminance / contrast. Used by the colour tests. */
 export function oklchLuminance(L: number, C: number, hueDegrees: number): number {
   const h = (hueDegrees * Math.PI) / 180;
   const a = C * Math.cos(h);

@@ -14,13 +14,6 @@ export const metadata: Metadata = {
   openGraph: { type: "website", locale: "en_GB", siteName: "Pharmacy Directory demo" },
 };
 
-/**
- * Dev-only Theme lab. `process.env.NODE_ENV` is a build-time constant, so in production the whole branch (and the
- * module behind it) is removed from the bundle. A static import would ship it, hence the guarded require.
- */
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const ThemeLab: React.ComponentType | null = process.env.NODE_ENV === "development" ? require("@/components/dev/theme-lab").ThemeLab : null;
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-GB" suppressHydrationWarning>
@@ -40,7 +33,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </main>
           <SiteFooter />
         </ThemeProvider>
-        {ThemeLab && <ThemeLab />}
       </body>
     </html>
   );
