@@ -18,7 +18,7 @@ export function AreaListingView({ area, listing, explorer }: { area: Area; listi
       {explorer}
       {explorer && <h2 className="mt-12 text-xl font-bold tracking-tight">All pharmacies in {area.name}, A to Z</h2>}
       <div className="mt-6">
-        <PharmacyList items={listing.items.map((pharmacy) => ({ pharmacy }))} />
+        <PharmacyList columns items={listing.items.map((pharmacy) => ({ pharmacy }))} />
       </div>
       <Pagination
         page={listing.page}
