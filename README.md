@@ -15,6 +15,7 @@ Search NHS community pharmacies by postcode (sorted by distance), browse by area
 |---|---|
 | Home page: search plus an England dot-map of pharmacy density | `src/app/page.tsx`, `src/components/england-map.tsx`, `src/services/density.ts` |
 | Search by postcode, town, street or "use my location" (free text goes to OpenStreetMap Nominatim server-side, throttled and cached; swap `src/services/nominatim.ts` for a hosted geocoder in production) | `src/app/search`, `src/services/search-service.ts` |
+| Areas page: pick one of the nine English regions on the map (outlined, everything outside England greyed out) or drag a rectangle; A-Z list with live search | `src/components/zone-picker.tsx`, `src/geo/` (ONS region boundaries, OGL v3.0), `/zone` |
 | Area explorer: Google-Maps-style map that follows the viewport, filters (open now / hours known), OSM or Google embed switch | `src/components/area-explorer.tsx`, `/api/pharmacies/in-bounds` |
 | Nearest pharmacies to a postcode (PostGIS, sorted by distance, invalid postcode handled) | `src/services/search-service.ts`, `supabase/migrations/…search_functions.sql` |
 | Pharmacy detail page per branch (ISR, 24h revalidate): address, phone, **opening hours table**, Google Maps / directions links | `src/app/pharmacy/[slug]` |

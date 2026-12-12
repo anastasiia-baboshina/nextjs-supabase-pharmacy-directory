@@ -15,7 +15,7 @@ export interface PharmacyRepository {
   /** Coordinates of every pharmacy in an area, to find its centre. */
   listAreaPoints(areaSlug: string): Promise<LatLng[]>;
   /** Coordinates of every pharmacy in England (for the density map on the home page). */
-  listAllPoints(): Promise<LatLng[]>;
+  listAllPoints(): Promise<(LatLng & { areaSlug: string })[]>;
   /** How many pharmacies have opening hours / how many there are in total. */
   counts(): Promise<{ total: number; withHours: number }>;
   nearest(

@@ -125,18 +125,18 @@ export function createPharmacyRepository(db: TypedSupabase): PharmacyRepository 
     },
 
     async listAllPoints() {
-      const out: LatLng[] = [];
+      const out: (LatLng & { areaSlug: string })[] = [];
       for (let from = 0; ; from += PAGE) {
         const { data, error } = await db
           .from("pharmacies")
-          .select("latitude, longitude")
+          .select("latitude, longitude, area_slug")
           .not("latitude", "is", null)
           .not("longitude", "is", null)
           .order("ods_code")
           .range(from, from + PAGE - 1);
         if (error) fail("listAllPoints", error);
         const rows = data ?? [];
-        for (const r of rows) if (r.latitude !== null && r.longitude !== null) out.push({ latitude: r.latitude, longitude: r.longitude });
+        for (const r of rows) if (r.latitude !== null && r.longitude !== null) out.push({ latitude: r.latitude, longitude: r.longitude, areaSlug: r.area_slug });
         if (rows.length < PAGE) return out;
       }
     },

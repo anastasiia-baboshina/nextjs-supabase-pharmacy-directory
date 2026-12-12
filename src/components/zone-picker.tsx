@@ -19,9 +19,11 @@ export function zoneHref(b: Bounds): string {
  * Pick a zone on the map: press "Select zone", drag a rectangle, then open the pharmacies inside it.
  * Dragging the map and zooming work as usual while not selecting.
  */
-export function ZonePicker() {
+export function ZonePicker({ selectedRegion, onSelectRegion }: { selectedRegion: string | null; onSelectRegion: (slug: string | null) => void }) {
   const el = useRef<HTMLDivElement>(null);
-  const api = useRef<{ start: () => void; clear: () => void } | null>(null);
+  const api = useRef<{ start: () => void; clear: () => void; highlight: (slug: string | null) => void } | null>(null);
+  const onSelect = useRef(onSelectRegion);
+  onSelect.current = onSelectRegion;
   const [drawing, setDrawing] = useState(false);
   const [zone, setZone] = useState<Bounds | null>(null);
 
@@ -31,7 +33,14 @@ export function ZonePicker() {
     void (async () => {
       const L = await import("leaflet");
       if (cancelled || !el.current) return;
-      const map = L.map(el.current, { scrollWheelZoom: false });
+      const edge = { south: ENGLAND_BOUNDS.south - 0.6, north: ENGLAND_BOUNDS.north + 0.6, west: ENGLAND_BOUNDS.west - 1, east: ENGLAND_BOUNDS.east + 1 };
+      const map = L.map(el.current, {
+        scrollWheelZoom: false,
+        minZoom: 5,
+        zoomSnap: 0.25,
+        maxBounds: [[edge.south, edge.west], [edge.north, edge.east]],
+        maxBoundsViscosity: 0.9,
+      });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -40,6 +49,37 @@ export function ZonePicker() {
         [ENGLAND_BOUNDS.south, ENGLAND_BOUNDS.west],
         [ENGLAND_BOUNDS.north, ENGLAND_BOUNDS.east],
       ]);
+
+      // Everything outside England is greyed out: a world-sized polygon with every region as a hole (even-odd fill).
+      const { REGIONS } = await import("@/geo/regions");
+      if (cancelled) return map.remove();
+      const css = getComputedStyle(document.documentElement);
+      const token = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+      const flip = (ring: [number, number][]) => ring.map(([lng, lat]) => [lat, lng] as [number, number]);
+      const world: [number, number][] = [[-89, -179], [-89, 179], [89, 179], [89, -179]];
+      const holes = REGIONS.flatMap((r) => r.polygons.flatMap((p) => p.map(flip)));
+      L.polygon([world, ...holes], { stroke: false, fillColor: token("--muted", "gray"), fillOpacity: 0.92, interactive: false }).addTo(map);
+
+      const primary = token("--primary", "currentColor");
+      const base = { color: primary, weight: 1, opacity: 0.55, fillColor: primary, fillOpacity: 0.04 };
+      const layers = new Map<string, import("leaflet").Polygon>();
+      let selected: string | null = null;
+      let ignoreClick = false;
+      const paint = () => {
+        for (const [slug, layer] of layers) layer.setStyle(slug === selected ? { weight: 2.5, opacity: 1, fillOpacity: 0.22 } : base);
+      };
+      for (const r of REGIONS) {
+        const layer = L.polygon(r.polygons.map((p) => p.map(flip)), { ...base, className: "cursor-pointer" }).addTo(map);
+        layer.bindTooltip(r.name, { sticky: true });
+        layer.on("mouseover", () => !active && slug_ne(r.slug) && layer.setStyle({ fillOpacity: 0.14, weight: 2 }));
+        layer.on("mouseout", () => paint());
+        layer.on("click", () => {
+          if (active || ignoreClick) return;
+          onSelect.current(r.slug === selected ? null : r.slug);
+        });
+        layers.set(r.slug, layer);
+      }
+      const slug_ne = (slug: string) => slug !== selected;
 
       let rect: import("leaflet").Rectangle | null = null;
       let origin: import("leaflet").LatLng | null = null;
@@ -53,6 +93,8 @@ export function ZonePicker() {
       const finish = () => {
         active = false;
         origin = null;
+        ignoreClick = true;
+        setTimeout(() => (ignoreClick = false), 0);
         map.dragging.enable();
         el.current?.classList.remove("cursor-crosshair");
         setDrawing(false);
@@ -86,6 +128,13 @@ export function ZonePicker() {
           rect = null;
           setZone(null);
         },
+        highlight(slug) {
+          selected = slug;
+          paint();
+          const layer = slug ? layers.get(slug) : null;
+          if (layer) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
+          else if (!slug) map.fitBounds([[ENGLAND_BOUNDS.south, ENGLAND_BOUNDS.west], [ENGLAND_BOUNDS.north, ENGLAND_BOUNDS.east]]);
+        },
       };
       cleanup = () => map.remove();
     })();
@@ -95,6 +144,10 @@ export function ZonePicker() {
       cleanup();
     };
   }, []);
+
+  useEffect(() => {
+    api.current?.highlight(selectedRegion);
+  }, [selectedRegion]);
 
   const tooBig = zone ? zone.north - zone.south > MAX_LAT_SPAN || zone.east - zone.west > MAX_LNG_SPAN : false;
   const tooSmall = zone ? zone.north - zone.south < 0.002 || zone.east - zone.west < 0.002 : false;
@@ -119,7 +172,7 @@ export function ZonePicker() {
               ? "Zone is too small."
               : zone
                 ? "Zone selected."
-                : "Zoom in, press Select zone and drag a rectangle."}
+                : "Click a region, or press Select zone and drag a rectangle."}
         </p>
         {zone && !tooBig && !tooSmall && (
           <Link href={zoneHref(zone)} className={buttonVariants({ size: "sm" })}>
@@ -127,7 +180,7 @@ export function ZonePicker() {
           </Link>
         )}
       </div>
-      <div ref={el} className="h-80 w-full sm:h-96" role="application" aria-label="Map for selecting a zone" />
+      <div ref={el} className="h-96 w-full sm:h-[34rem]" role="application" aria-label="Map for selecting a zone" />
     </div>
   );
 }
