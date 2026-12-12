@@ -178,10 +178,17 @@ npm run import -- data/ods-full.csv --deactivate-missing
 Create a Next.js project in Sentry, put the DSN in `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` on Vercel. For readable stack traces add `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`.
 Test: temporarily throw an error in a page, deploy, open it, and look for the event.
 
+## Keeping the free Supabase project awake
+
+Supabase **free** projects pause after about a week without activity, which would take the demo offline.
+`.github/workflows/keep-alive.yml` reads one row every 3 days using the public anon key (same two secrets as above, no service key).
+If the project ever does pause: Supabase dashboard → **Restore project**. On a paid plan you can delete this workflow.
+
 ## Data refresh runbook
 
 **Automatic:** `.github/workflows/refresh-data.yml` runs on the 2nd of each month (04:00 UTC) and can be started by hand (Actions → *Refresh pharmacy data* → *Run workflow*).
-Add three **repository secrets**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+Add three **repository secrets** (Settings → Secrets and variables → Actions): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+The first two are also used by the keep-alive workflow.
 
 **Manual:**
 ```bash

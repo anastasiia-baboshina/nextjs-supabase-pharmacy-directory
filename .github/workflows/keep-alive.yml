@@ -1,0 +1,24 @@
+name: Keep Supabase awake
+
+# Supabase free projects pause after ~7 days without activity. A cheap read every
+# few days keeps the demo online. Uses only the public anon key (read-only via RLS).
+on:
+  schedule:
+    - cron: "17 6 */3 * *" # every 3 days at 06:17 UTC
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read one pharmacy row
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 10 \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/pharmacies?select=ods_code&limit=1" > /dev/null
+          echo "Supabase responded OK"
