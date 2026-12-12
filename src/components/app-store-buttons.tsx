@@ -14,18 +14,18 @@ const STORES = [
 export function AppStoreButtons() {
   return (
     <div
-      className="hidden items-center gap-1 rounded-xl border bg-muted p-1 xl:flex"
+      className="hidden items-center rounded-xl border bg-muted xl:flex"
       role="group"
       aria-label="Mobile apps"
     >
       {STORES.map((s, i) => (
         <Fragment key={s.id}>
-          {i > 0 && <span aria-hidden="true" className="h-5 w-px bg-border" />}
+          {i > 0 && <span aria-hidden="true" className="h-10 w-px bg-border" />}
           <button
             type="button"
             aria-disabled="true"
             aria-describedby={`soon-${s.id}`}
-            className="group relative inline-flex h-8 cursor-not-allowed items-center gap-2 rounded-lg px-2.5 text-left text-foreground outline-none transition-colors hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="group relative inline-flex h-10 cursor-not-allowed items-center gap-2 px-3.5 first:rounded-l-[11px] last:rounded-r-[11px] text-left text-foreground outline-none transition-colors hover:bg-card focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-ring/60"
           >
             <span className="text-primary">
               <StoreGlyph store={s.id} />
