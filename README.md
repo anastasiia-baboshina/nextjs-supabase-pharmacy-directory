@@ -147,7 +147,7 @@ You need free accounts on GitHub, Supabase and Vercel (and optionally Sentry).
 
 ### 1. Supabase (database)
 1. https://supabase.com → **New project**. **Region: West Europe (London) — `eu-west-2`.** Save the database password in your password manager.
-2. **Project Settings → API**: copy the *Project URL*, the *anon/publishable* key and the *service_role/secret* key.
+2. **Project Settings → API**: copy the *Project URL*, the **publishable** key (older projects: *anon*) and the **secret** key (older projects: *service_role*). They go into `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.
 3. Apply the migrations — either:
    - SQL Editor: paste and run each file in `supabase/migrations/` in order, or
    - CLI: `npx supabase login && npx supabase link --project-ref <ref> && npx supabase db push`.

@@ -19,6 +19,5 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 3 --retry-delay 10 \
             -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
             "$SUPABASE_URL/rest/v1/pharmacies?select=ods_code&limit=1" > /dev/null
           echo "Supabase responded OK"
