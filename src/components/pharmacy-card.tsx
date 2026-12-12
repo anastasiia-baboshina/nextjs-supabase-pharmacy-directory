@@ -15,14 +15,14 @@ export interface PharmacyCardProps {
   openNow?: boolean | null;
 }
 
-const actionClass = cn(buttonVariants({ variant: "outline", size: "sm" }), "relative z-10");
+const actionClass = cn(buttonVariants({ variant: "outline", size: "sm" }), "relative z-10 flex-1 sm:flex-none");
 
 /** Presentational only. The name link covers the whole card; the action buttons sit above it. */
 export function PharmacyCard({ pharmacy, distanceMetres, openNow }: PharmacyCardProps) {
   const known = openNow !== null && openNow !== undefined;
   return (
     <li className="group relative flex gap-4 rounded-xl border bg-card p-4 shadow-xs transition-colors focus-within:ring-3 focus-within:ring-ring/40 hover:border-primary/40">
-      <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-muted" title={known ? (openNow ? "Open now" : "Closed now") : undefined}>
+      <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
         <PharmacyCross lit={openNow === true} />
       </div>
       <div className="min-w-0 flex-1">
@@ -42,8 +42,8 @@ export function PharmacyCard({ pharmacy, distanceMetres, openNow }: PharmacyCard
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {known && <Badge variant={openNow ? "success" : "muted"}>{openNow ? "Open now" : "Closed now"}</Badge>}
-          {!known && pharmacy.openingHours && <Badge variant="outline">Opening hours listed</Badge>}
-          <span className="grow" />
+          {!known && <Badge variant="outline">{pharmacy.openingHours ? "Opening hours listed" : "Hours not listed"}</Badge>}
+          <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
           {pharmacy.phone && (
             <a href={`tel:${pharmacy.phone.replace(/\s+/g, "")}`} className={actionClass}>
               <Phone /> Call
@@ -52,6 +52,7 @@ export function PharmacyCard({ pharmacy, distanceMetres, openNow }: PharmacyCard
           <a href={googleMapsDirectionsUrl(pharmacy)} target="_blank" rel="noopener noreferrer" className={actionClass}>
             <Navigation /> Directions<span className="sr-only"> (opens in a new tab)</span>
           </a>
+          </div>
         </div>
       </div>
     </li>

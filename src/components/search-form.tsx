@@ -1,3 +1,5 @@
+"use client";
+
 import { MapPin, Search } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -42,7 +44,14 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
         </Button>
       </div>
       {showFilters && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        /* Filters apply immediately: changing one re-runs the search (only when there is a postcode to search for). */
+        <div
+          className="flex flex-wrap items-center gap-x-6 gap-y-3"
+          onChange={(e) => {
+            const form = e.currentTarget.closest("form");
+            if (form && (form.elements.namedItem("postcode") as HTMLInputElement | null)?.value.trim()) form.requestSubmit();
+          }}
+        >
           <SwitchField name="open" value="1" defaultChecked={openNow} label="Open now" />
           <SwitchField name="hours" value="1" defaultChecked={onlyWithHours} label="Opening hours known" />
           <div className="flex items-center gap-2 text-sm">

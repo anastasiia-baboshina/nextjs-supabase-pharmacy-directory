@@ -1,21 +1,20 @@
 import Link from "next/link";
+import { SiteNav } from "./site-nav";
 import { ThemeToggle } from "./theme-toggle";
 import { PharmacyCross } from "./ui/pharmacy-cross";
 
-export function SiteHeader() {
+export function SiteHeader({ pathname }: { pathname?: string }) {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2 rounded-lg font-extrabold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          <PharmacyCross lit className="size-6" />
-          Pharmacy Directory
+    <header className="sticky top-0 z-40 border-b bg-background shadow-sm">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-4">
+        <Link href="/" className="flex items-center gap-2 rounded-lg text-lg font-extrabold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <PharmacyCross lit className="size-7" />
+          <span className="max-[480px]:sr-only">Pharmacy Directory</span>
         </Link>
-        <nav className="flex items-center gap-1 text-sm font-medium">
-          <Link href="/areas" className="rounded-lg px-3 py-2 text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-            Browse by area
-          </Link>
+        <div className="flex items-center gap-1">
+          <SiteNav pathname={pathname} />
           <ThemeToggle />
-        </nav>
+        </div>
       </div>
     </header>
   );
