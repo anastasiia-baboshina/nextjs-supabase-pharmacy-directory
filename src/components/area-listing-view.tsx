@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import type { Area, Page, Pharmacy } from "@/domain/pharmacy";
 import { Pagination } from "./pagination";
 import { PharmacyList } from "./pharmacy-list";
 import { Breadcrumb } from "./ui/breadcrumb";
 import { PageTitle } from "./ui/heading";
 
-export function AreaListingView({ area, listing }: { area: Area; listing: Page<Pharmacy> }) {
+export function AreaListingView({ area, listing, explorer }: { area: Area; listing: Page<Pharmacy>; explorer?: ReactNode }) {
   const totalPages = Math.ceil(listing.total / listing.pageSize);
   return (
     <>
@@ -14,6 +15,8 @@ export function AreaListingView({ area, listing }: { area: Area; listing: Page<P
         {area.pharmacyCount} NHS community pharmacies. Showing {(listing.page - 1) * listing.pageSize + 1}–
         {Math.min(listing.page * listing.pageSize, listing.total)}.
       </p>
+      {explorer}
+      {explorer && <h2 className="mt-12 text-xl font-bold tracking-tight">All pharmacies in {area.name}, A to Z</h2>}
       <div className="mt-6">
         <PharmacyList items={listing.items.map((pharmacy) => ({ pharmacy }))} />
       </div>

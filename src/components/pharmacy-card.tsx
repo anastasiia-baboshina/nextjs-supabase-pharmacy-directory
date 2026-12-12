@@ -1,4 +1,4 @@
-import { MapPin, Navigation, Phone } from "lucide-react";
+import { Crosshair, MapPin, Navigation, Phone } from "lucide-react";
 import Link from "next/link";
 import { formatAddress, formatDistance } from "@/domain/format";
 import { googleMapsDirectionsUrl } from "@/domain/maps";
@@ -13,12 +13,14 @@ export interface PharmacyCardProps {
   distanceMetres?: number;
   /** true/false = open/closed right now, null/undefined = unknown. Computed by the page, not here. */
   openNow?: boolean | null;
+  /** When set, a "Show on map" button is shown (map views). */
+  onShowOnMap?: () => void;
 }
 
 const actionClass = cn(buttonVariants({ variant: "outline", size: "sm" }), "relative z-10 flex-1 sm:flex-none");
 
 /** Presentational only. The name link covers the whole card; the action buttons sit above it. */
-export function PharmacyCard({ pharmacy, distanceMetres, openNow }: PharmacyCardProps) {
+export function PharmacyCard({ pharmacy, distanceMetres, openNow, onShowOnMap }: PharmacyCardProps) {
   const known = openNow !== null && openNow !== undefined;
   return (
     <li className="group relative flex gap-4 rounded-xl border bg-card p-4 shadow-xs transition-colors focus-within:ring-3 focus-within:ring-ring/40 hover:border-primary/40">
@@ -43,7 +45,12 @@ export function PharmacyCard({ pharmacy, distanceMetres, openNow }: PharmacyCard
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {known && <Badge variant={openNow ? "success" : "muted"}>{openNow ? "Open now" : "Closed now"}</Badge>}
           {!known && <Badge variant="outline">{pharmacy.openingHours ? "Opening hours listed" : "Hours not listed"}</Badge>}
-          <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+          <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
+          {onShowOnMap && (
+            <button type="button" onClick={onShowOnMap} className={actionClass}>
+              <Crosshair /> Show on map
+            </button>
+          )}
           {pharmacy.phone && (
             <a href={`tel:${pharmacy.phone.replace(/\s+/g, "")}`} className={actionClass}>
               <Phone /> Call

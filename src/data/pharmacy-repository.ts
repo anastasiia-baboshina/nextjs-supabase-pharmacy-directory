@@ -1,4 +1,4 @@
-import type { Area, LatLng, Page, Pharmacy, PharmacyWithDistance } from "@/domain/pharmacy";
+import type { Area, Bounds, LatLng, Page, Pharmacy, PharmacyWithDistance } from "@/domain/pharmacy";
 import type { PharmacyRepository } from "@/domain/ports";
 import type { TypedSupabase } from "./clients";
 import { toArea, toPharmacy, toPharmacyWithDistance } from "./mappers";
@@ -79,6 +79,33 @@ export function createPharmacyRepository(db: TypedSupabase): PharmacyRepository 
       const { data, error } = await db.from("pharmacies").select("slug").order("ods_code").limit(limit);
       if (error) fail("listFeaturedSlugs", error);
       return (data ?? []).map((r) => r.slug);
+    },
+
+    async inBounds(b: Bounds, { limit, onlyWithHours = false }) {
+      let q = db
+        .from("pharmacies")
+        .select(COLUMNS)
+        .gte("latitude", b.south)
+        .lte("latitude", b.north)
+        .gte("longitude", b.west)
+        .lte("longitude", b.east)
+        .limit(limit);
+      if (onlyWithHours) q = q.not("opening_hours", "is", null);
+      const { data, error } = await q;
+      if (error) fail("inBounds", error);
+      return (data ?? []).map(toPharmacy);
+    },
+
+    async listAreaPoints(areaSlug) {
+      const { data, error } = await db
+        .from("pharmacies")
+        .select("latitude, longitude")
+        .eq("area_slug", areaSlug)
+        .not("latitude", "is", null)
+        .not("longitude", "is", null)
+        .range(0, 4999);
+      if (error) fail("listAreaPoints", error);
+      return (data ?? []).flatMap((r) => (r.latitude !== null && r.longitude !== null ? [{ latitude: r.latitude, longitude: r.longitude }] : []));
     },
 
     async nearest(origin: LatLng, { radiusMetres, limit, onlyWithHours = false }): Promise<PharmacyWithDistance[]> {

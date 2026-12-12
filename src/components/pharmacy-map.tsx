@@ -11,7 +11,7 @@ export interface MapPoint {
   longitude: number;
 }
 
-const CROSS_SVG = (cls: string) =>
+export const CROSS_SVG = (cls: string) =>
   `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true"><path fill="currentColor" stroke="var(--background)" stroke-width="1.5" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>`;
 
 /**

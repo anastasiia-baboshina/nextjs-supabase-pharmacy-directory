@@ -1,4 +1,4 @@
-import type { Area, LatLng, Page, Pharmacy, PharmacyWithDistance } from "./pharmacy";
+import type { Area, Bounds, LatLng, Page, Pharmacy, PharmacyWithDistance } from "./pharmacy";
 
 /** Read side: what the website needs. Implemented by the Supabase data-access layer. */
 export interface PharmacyRepository {
@@ -10,6 +10,10 @@ export interface PharmacyRepository {
   /** Slugs (+ last change date) of every active pharmacy, for the sitemap. */
   listAllSlugs(): Promise<{ slug: string; lastChanged: string | null }[]>;
   listFeaturedSlugs(limit: number): Promise<string[]>;
+  /** Pharmacies with coordinates inside a map rectangle (unordered, at most `limit`). */
+  inBounds(bounds: Bounds, opts: { limit: number; onlyWithHours?: boolean }): Promise<Pharmacy[]>;
+  /** Coordinates of every pharmacy in an area, to find its centre. */
+  listAreaPoints(areaSlug: string): Promise<LatLng[]>;
   nearest(
     origin: LatLng,
     opts: { radiusMetres: number; limit: number; onlyWithHours?: boolean },
