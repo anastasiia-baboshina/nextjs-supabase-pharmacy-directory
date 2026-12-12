@@ -7,7 +7,7 @@ Search NHS community pharmacies by postcode (sorted by distance), browse by area
 > It is not an official NHS service, it has no opening hours or services data, and it is not medical advice.
 > Real client work is under NDA, so this repo exists to show how I structure, secure and ship this kind of site.
 
-**Live demo:** _add your Vercel URL here after deploying_
+**Live demo:** https://pharmacy-directory-demo.vercel.app
 
 ## What it does
 
