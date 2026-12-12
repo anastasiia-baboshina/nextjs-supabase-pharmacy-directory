@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { StoreGlyph } from "./brand-logos";
 
 /**
@@ -12,27 +13,36 @@ const STORES = [
 
 export function AppStoreButtons() {
   return (
-    <div className="hidden items-center gap-1 rounded-xl border bg-muted p-1 xl:flex" role="group" aria-label="Mobile apps">
-      {STORES.map((s) => (
-        <button
-          key={s.id}
-          type="button"
-          aria-disabled="true"
-          aria-describedby={`soon-${s.id}`}
-          className="group relative inline-flex h-8 cursor-not-allowed items-center gap-2 rounded-lg px-2.5 text-left text-foreground outline-none transition-colors hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50">
-          <span className="text-primary"><StoreGlyph store={s.id} /></span>
-          <span className="flex flex-col leading-none">
-            <span className="text-[9px] text-muted-foreground">{s.top}</span>
-            <span className="text-[13px] font-semibold">{s.name}</span>
-          </span>
-          <span
-            id={`soon-${s.id}`}
-            role="tooltip"
-            className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 rounded-md border bg-popover px-2 py-1 text-xs whitespace-nowrap text-popover-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+    <div
+      className="hidden items-center gap-1 rounded-xl border bg-muted p-1 xl:flex"
+      role="group"
+      aria-label="Mobile apps"
+    >
+      {STORES.map((s, i) => (
+        <Fragment key={s.id}>
+          {i > 0 && <span aria-hidden="true" className="h-5 w-px bg-border" />}
+          <button
+            type="button"
+            aria-disabled="true"
+            aria-describedby={`soon-${s.id}`}
+            className="group relative inline-flex h-8 cursor-not-allowed items-center gap-2 rounded-lg px-2.5 text-left text-foreground outline-none transition-colors hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            Coming soon
-          </span>
-        </button>
+            <span className="text-primary">
+              <StoreGlyph store={s.id} />
+            </span>
+            <span className="flex flex-col leading-none">
+              <span className="text-[9px] text-muted-foreground">{s.top}</span>
+              <span className="text-[13px] font-semibold">{s.name}</span>
+            </span>
+            <span
+              id={`soon-${s.id}`}
+              role="tooltip"
+              className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 rounded-md border bg-popover px-2 py-1 text-xs whitespace-nowrap text-popover-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+              Coming soon
+            </span>
+          </button>
+        </Fragment>
       ))}
     </div>
   );
