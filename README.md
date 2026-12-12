@@ -1,15 +1,30 @@
-# Pharmacy Directory (England) — demo
+# Pharmacy Directory (England)
 
-A small, deployable **UK pharmacy directory** built with **Next.js 15 (App Router) + TypeScript + Supabase (Postgres/PostGIS)**.
-Search NHS community pharmacies by postcode (sorted by distance), browse by area, and open a page for each branch.
+Find the nearest NHS pharmacy and see if it is open. A demo directory of **10,448 community pharmacies** built on open data.
 
-> **Honest note: this is a demo.** It is a portfolio project built on **open data** (NHS Organisation Data Service).
-> It is not an official NHS service, it has no services data and opening hours exist only for part of the branches, and it is not medical advice.
-> Real client work is under NDA, so this repo exists to show how I structure, secure and ship this kind of site.
+**[Live demo](https://pharmacy-directory-demo.vercel.app)** · Next.js 15 · TypeScript · Supabase (Postgres + PostGIS) · Tailwind 4 · Vitest
 
-**Live demo:** https://pharmacy-directory-demo.vercel.app
+![Home page](docs/screenshots/home.png)
 
-## What it does
+| Search by postcode, town or address | Browse England by region |
+|---|---|
+| ![Search results with a map](docs/screenshots/search.png) | ![Region map with everything outside England greyed out](docs/screenshots/areas.png) |
+| **Pharmacy page with opening hours** | **Pick a zone, the list follows the map** |
+| ![Pharmacy page](docs/screenshots/pharmacy.png) | ![Zone explorer](docs/screenshots/area.png) |
+
+## Highlights
+
+- **Search** by postcode, town, street or your location, sorted by distance (PostGIS), with "Open now" and distance filters.
+- **Maps everywhere:** a map that follows the viewport like Google Maps, clickable regions of England, drag-a-rectangle zones.
+- **Opening hours** for 1,870 branches (OpenStreetMap), shown as a weekly table and a live open/closed badge in London time.
+- **SEO and speed:** ISR pages, sitemap with about 11k URLs, JSON-LD, loading states on every route.
+- **Safe by design:** row-level security (public read-only), the service key never reaches the browser, and a bundle scan in CI checks it.
+- **Data refresh:** idempotent importer plus a monthly GitHub Action.
+
+> **This is a demo** built on open data (NHS ODS, OpenStreetMap, ONS). It is not an official NHS service and not medical advice.
+> Real client work is under NDA, so this repo shows how I structure, secure and ship this kind of site.
+
+## Features in detail
 
 | Feature | Where |
 |---|---|
