@@ -1,4 +1,4 @@
-import { MapPin, Navigation, Phone } from "lucide-react";
+import { MapPin, Navigation, Phone, Star } from "lucide-react";
 import { formatAddress } from "@/domain/format";
 import { googleMapsDirectionsUrl, googleMapsUrl } from "@/domain/maps";
 import type { Pharmacy } from "@/domain/pharmacy";
@@ -78,6 +78,16 @@ export function PharmacyDetails({ pharmacy: p }: { pharmacy: Pharmacy }) {
                 </a>
               )}
             </span>
+          </Field>
+          <Field label="Reviews" className="sm:col-span-2">
+            <a
+              href={googleMapsUrl(p)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit")}
+            >
+              <Star /> Reviews on Google Maps<span className="sr-only"> (opens in a new tab)</span>
+            </a>
           </Field>
           <Field label="NHS ODS code">
             <span className="font-mono text-sm">{p.odsCode}</span>
