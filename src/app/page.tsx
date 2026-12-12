@@ -11,12 +11,12 @@ export default async function HomePage() {
   const areas = hasPublicSupabaseEnv() ? await getPharmacyRepository().listAreas({ limit: 24 }) : [];
   return (
     <>
-      <Hero title="Find a pharmacy near you" subtitle="Search NHS community pharmacies in England by postcode, sorted by distance.">
-        <SearchForm />
+      <Hero title="Find a pharmacy near you" subtitle="NHS community pharmacies across England, nearest first. Enter your postcode.">
+        <SearchForm showFilters={false} />
       </Hero>
       {areas.length > 0 && (
-        <section className="mt-10">
-          <SectionTitle>Popular areas</SectionTitle>
+        <section className="mt-12">
+          <SectionTitle>Browse by area</SectionTitle>
           <div className="mt-4">
             <AreaLinks areas={areas} />
           </div>

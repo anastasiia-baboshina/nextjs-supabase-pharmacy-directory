@@ -1,42 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { THEME_STORAGE_KEY, type ThemePreference } from "@/design/theme-script";
+import { Monitor, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+import { Button } from "./ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
-const ORDER: ThemePreference[] = ["system", "light", "dark"];
-const LABEL: Record<ThemePreference, string> = { system: "Auto", light: "Light", dark: "Dark" };
-
-function apply(pref: ThemePreference) {
-  const root = document.documentElement;
-  if (pref === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", pref);
-}
-
-/** Cycles Auto (follow the OS) -> Light -> Dark. The choice is remembered in localStorage. */
 export function ThemeToggle() {
-  const [pref, setPref] = useState<ThemePreference>("system");
-
-  useEffect(() => {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === "light" || saved === "dark") setPref(saved);
-  }, []);
-
-  function next() {
-    const n = ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length] as ThemePreference;
-    setPref(n);
-    if (n === "system") localStorage.removeItem(THEME_STORAGE_KEY);
-    else localStorage.setItem(THEME_STORAGE_KEY, n);
-    apply(n);
-  }
-
+  const { theme = "system", setTheme } = useTheme();
   return (
-    <button
-      type="button"
-      onClick={next}
-      aria-label={`Colour theme: ${LABEL[pref]}. Click to change.`}
-      className="rounded-md border border-line px-2.5 py-1 text-xs text-muted hover:border-brand"
-    >
-      Theme: {LABEL[pref]}
-    </button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Change colour theme">
+          <Sun className="size-[1.15rem] scale-100 rotate-0 transition-transform dark:scale-0 dark:-rotate-90" />
+          <Moon className="absolute size-[1.15rem] scale-0 rotate-90 transition-transform dark:scale-100 dark:rotate-0" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+          <DropdownMenuRadioItem value="light">
+            <Sun /> Light
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="dark">
+            <Moon /> Dark
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="system">
+            <Monitor /> System
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

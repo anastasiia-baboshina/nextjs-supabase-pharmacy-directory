@@ -1,14 +1,11 @@
 import type { Decorator, Preview } from "@storybook/nextjs-vite";
-import "../src/app/globals.css"; // Tailwind + design-token CSS variables, same file the app uses
+import "../src/app/globals.css"; // Tailwind + design tokens: the same file the app uses
 
-/** Toolbar switch: Light / Dark / Auto. Writes `data-theme` exactly like the app's ThemeToggle does. */
+/** Toolbar switch Light / Dark. The app uses `.dark` on <html> (next-themes); we do the same. */
 const withTheme: Decorator = (Story, context) => {
-  const theme = context.globals.theme as "light" | "dark" | "system";
-  const root = document.documentElement;
-  if (theme === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", theme);
+  document.documentElement.classList.toggle("dark", context.globals.theme === "dark");
   return (
-    <div className="min-h-[100px] bg-page p-6 text-fg">
+    <div className="min-h-24 bg-background p-6 text-foreground">
       <Story />
     </div>
   );
@@ -25,18 +22,13 @@ const preview: Preview = {
         items: [
           { value: "light", title: "Light" },
           { value: "dark", title: "Dark" },
-          { value: "system", title: "Auto (OS)" },
         ],
         dynamicTitle: true,
       },
     },
   },
   initialGlobals: { theme: "light" },
-  parameters: {
-    layout: "fullscreen",
-    controls: { matchers: { color: /(background|color)$/i } },
-    a11y: { test: "todo" },
-  },
+  parameters: { layout: "fullscreen", a11y: { test: "todo" } },
 };
 
 export default preview;

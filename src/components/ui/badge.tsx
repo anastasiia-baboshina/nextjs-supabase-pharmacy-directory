@@ -1,13 +1,23 @@
-import type { ReactNode } from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import type { ComponentProps } from "react";
+import { cn } from "@/lib/utils";
 
-export type BadgeTone = "success" | "quiet" | "brand";
+export const badgeVariants = cva(
+  "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold [&_svg]:size-3",
+  {
+    variants: {
+      variant: {
+        default: "bg-accent text-accent-foreground",
+        success: "bg-success-soft text-success",
+        muted: "bg-muted text-muted-foreground",
+        warning: "bg-warning-soft text-warning",
+        outline: "border border-border text-foreground",
+      },
+    },
+    defaultVariants: { variant: "default" },
+  },
+);
 
-const tones: Record<BadgeTone, string> = {
-  success: "bg-success-soft text-success",
-  quiet: "bg-quiet-soft text-quiet",
-  brand: "bg-brand-soft text-brand-text",
-};
-
-export function Badge({ tone = "quiet", children }: { tone?: BadgeTone; children: ReactNode }) {
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+export function Badge({ className, variant, ...props }: ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+  return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
 }

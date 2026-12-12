@@ -11,7 +11,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   }, [error]);
   return (
     <StatusMessage title="Something went wrong" action={<Button onClick={reset}>Try again</Button>}>
-      The problem has been reported. Please try again.
+      The error has been reported. Try again, or come back in a few minutes.
     </StatusMessage>
   );
 }

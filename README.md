@@ -75,25 +75,21 @@ Search NHS community pharmacies by postcode (sorted by distance), browse by area
 - **Typed Supabase client:** `createClient<Database>` with `src/data/database.types.ts`; column names exist only in the repository and mappers.
   Domain objects are camelCase; `snake_case` never leaks into the UI.
 - **Single data gateway:** `src/data/gateway.ts` is the only file pages use to get a repository/resolver (and it is `server-only`).
-- UI components are presentational (props in, markup out) and documented in Storybook; colours come only from design tokens.
+- UI components are presentational (props in, markup out) and documented in Storybook; colours come only from design tokens (CSS variables).
 - Route handlers and pages stay thin: parse input → call a service → render/return.
 - The importer talks to the DB through a `PharmacyWriter` interface, so it is tested with an in-memory fake and runs for real against Postgres.
 
-## Components, design tokens and Storybook
+## UI: shadcn/ui, design tokens and Storybook
 
-- **Components** (`src/components`) are presentational: they get everything through props (no data fetching, no Sentry, no business rules).
-  Small building blocks live in `src/components/ui` (`Button`, `Badge`, `Alert`, `Card`, `TextInput`, `CheckboxField`, `FieldList`, `Breadcrumbs`, ...);
-  feature components (`PharmacyCard`, `HoursTable`, `PharmacyDetails`, `SearchForm`, `AreaLinks`, ...) are built from them.
-  Pages load data, call services and pass the result down.
-- **Design tokens:** every colour is defined once in `src/design/tokens.ts` as a semantic name (`surface`, `fg`, `muted`, `line`, `brand`, `success`, ...)
-  with a **light** and a **dark** value. `tailwind.config.ts` turns them into CSS variables and class names (`bg-surface`, `text-muted`, `border-line`).
-  Components never use raw palette classes such as `text-slate-500`: a test (`tests/design-tokens.test.ts`) fails if they do, and it also checks that
-  both themes define the same tokens and that every text/background pair meets WCAG AA contrast (4.5:1).
-- **Themes:** follows the OS (`prefers-color-scheme`) by default; the header button cycles Auto / Light / Dark and remembers the choice
-  (a tiny inline script applies it before first paint, so there is no flash).
-- **Storybook:** `npm run storybook` (http://localhost:6006) shows every component in all its states (46 stories), whole screens assembled from them
-  (`Screens/Pages`), and the colour tokens with their contrast ratios (`Design/Colour tokens`). Use the **Theme** switch in the toolbar to flip light/dark.
-  `npm run build-storybook` builds a static copy (also run in CI).
+- **Stack:** Tailwind CSS 4 + [shadcn/ui](https://ui.shadcn.com) patterns (Radix primitives, `class-variance-authority`, `cn()`), `lucide-react` icons, Figtree font (self-hosted), `next-themes` for light/dark.
+- **Components** (`src/components`) are presentational: data comes in through props, no fetching or business rules. Primitives live in `src/components/ui`
+  (`Button`, `Badge`, `Card`, `Input`, `Select`, `SwitchField`, `Alert`, `Breadcrumb`, `DropdownMenu`, `Skeleton`, `PharmacyCross`, ...); feature components
+  (`PharmacyCard`, `SearchForm`, `HoursTable`, `Hero`, ...) are built from them. Pages load data and compose.
+- **Design idea:** a pharmacy sign shows a green cross when the pharmacy is open. The same cross is the logo, the open/closed marker on every card (lit = open now), the 404 icon, and the hero animation (switches on once on load, respects reduced motion).
+- **Design tokens:** all colours are CSS variables in `src/app/globals.css` (oklch, shadcn naming: `background`, `card`, `primary`, `muted`, ... plus `success`, `warning`, `cross`, `hero`) with a light and a dark value, mapped to Tailwind classes via `@theme inline`.
+  `tests/design-tokens.test.ts` checks that both themes define the same tokens, that each token is exposed to Tailwind, that every text/background pair meets WCAG AA (4.5:1) in both themes, and that components never use raw palette colours (`text-slate-500`, `#fff`, ...).
+- **UX details:** sticky header, skip-to-content link, theme menu (Light / Dark / System, no flash), search filters (Open now, hours known, radius 1-10 miles) in a plain GET form that works without JavaScript, skeleton loading state, Call / Directions buttons on every card, today's row highlighted in the opening hours, Call / Directions pinned to the bottom of the screen on phones, clear empty and error messages.
+- **Storybook:** `npm run storybook` (http://localhost:6006): every component in all its states, whole screens (`Screens/Pages`), colour tokens. Use the **Theme** switch in the toolbar. `npm run build-storybook` is also run in CI.
 
 ## Database
 

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { pharmacyWithoutExtras, samplePharmacy } from "./fixtures";
 import { PharmacyList } from "./pharmacy-list";
 
-const meta = { title: "Pharmacy/PharmacyList", component: PharmacyList } satisfies Meta<typeof PharmacyList>;
+const meta = { title: "Pharmacy/PharmacyList", component: PharmacyList, parameters: { layout: "padded" } } satisfies Meta<typeof PharmacyList>;
 export default meta;
 
 export const SearchResults: StoryObj<typeof meta> = {

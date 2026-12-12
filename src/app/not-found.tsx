@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { StatusMessage } from "@/components/ui/status-message";
 
 export default function NotFound() {
@@ -6,12 +7,12 @@ export default function NotFound() {
     <StatusMessage
       title="Page not found"
       action={
-        <Link href="/" className="text-brand-text underline">
-          Back to search
+        <Link href="/" className={buttonVariants()}>
+          Search for a pharmacy
         </Link>
       }
     >
-      We couldn&apos;t find what you were looking for.
+      This page doesn&apos;t exist or the pharmacy has been removed from the NHS list.
     </StatusMessage>
   );
 }

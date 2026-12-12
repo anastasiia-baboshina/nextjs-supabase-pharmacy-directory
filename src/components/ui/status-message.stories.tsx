@@ -6,7 +6,5 @@ const meta = { title: "UI/StatusMessage", component: StatusMessage } satisfies M
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const NotFound: Story = { args: { title: "Page not found", children: "We couldn't find what you were looking for." } };
-export const ErrorWithAction: Story = {
-  args: { title: "Something went wrong", children: "The problem has been reported.", action: <Button>Try again</Button> },
-};
+export const NotFound: Story = { args: { title: "Page not found", children: "This page doesn't exist or the pharmacy has been removed." } };
+export const ErrorWithAction: Story = { args: { title: "Something went wrong", children: "The error has been reported.", action: <Button>Try again</Button> } };
