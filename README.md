@@ -84,8 +84,8 @@ Migrations are plain SQL in `supabase/migrations/` (apply in filename order):
 
 1. `…init_pharmacies.sql` — PostGIS, `pharmacies` (natural key `ods_code`, generated `geography` column + GiST index), `import_runs`.
 2. `…rls_and_policies.sql` — RLS on; **one** policy: `select` of active rows for `anon`/`authenticated`. No write policies, and write privileges are revoked.
-4. `…opening_hours.sql` — `opening_hours` columns; `nearest_pharmacies` gets an `p_only_with_hours` argument.
 3. `…search_functions.sql` — `nearest_pharmacies(lat, lng, max_distance_m, limit)` (`security invoker`, so RLS still applies) and the `pharmacy_areas` view.
+4. `…opening_hours.sql` — `opening_hours` columns; `nearest_pharmacies` gets a `p_only_with_hours` argument.
 
 ## Run it locally
 
