@@ -42,9 +42,9 @@ export function SearchResultsMap({
 
       for (const p of pins) {
         const lit = p.openNow === true;
-        const size = lit ? 30 : 24;
+        const size = lit ? 34 : 24;
         const icon = L.divIcon({
-          html: CROSS_SVG(lit ? "size-[30px] text-cross drop-shadow-[0_0_5px_var(--cross)]" : "size-6 text-muted-foreground"),
+          html: CROSS_SVG(lit ? "size-[34px] text-cross" : "size-6 text-muted-foreground", lit),
           className: "",
           iconSize: [size, size],
           iconAnchor: [size / 2, size / 2],

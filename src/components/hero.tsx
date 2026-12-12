@@ -21,7 +21,6 @@ function SignCross() {
           height={46}
           rx={8}
           fill="var(--cross)"
-          style={{ filter: "drop-shadow(0 0 10px var(--cross))" }}
         />
       ))}
     </svg>

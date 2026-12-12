@@ -144,12 +144,10 @@
   from {
     opacity: 1;
     transform: scale(1);
-    filter: blur(0);
   }
   to {
     opacity: 0;
-    transform: scale(1.9);
-    filter: blur(14px);
+    transform: scale(1.6);
   }
 }
 @keyframes splash-bg-out {
@@ -162,7 +160,6 @@
   animation: splash-bg-out 0.5s ease-out 1.15s forwards;
 }
 .splash-cross {
-  filter: drop-shadow(0 0 14px var(--cross));
   animation: splash-cross-out 0.55s cubic-bezier(0.4, 0, 0.2, 1) 1.05s forwards;
 }
 .splash-square {

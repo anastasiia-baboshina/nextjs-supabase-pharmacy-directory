@@ -7,3 +7,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Open: Story = { args: { lit: true } };
 export const Closed: Story = { args: { lit: false } };
+
+import { PharmacyLogo } from "./pharmacy-cross";
+export const Logo: StoryObj = { render: () => <PharmacyLogo className="size-16" /> };

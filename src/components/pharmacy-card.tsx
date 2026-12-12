@@ -24,7 +24,7 @@ export function PharmacyCard({ pharmacy, distanceMetres, openNow, onShowOnMap }:
   const known = openNow !== null && openNow !== undefined;
   return (
     <li className="group relative flex gap-4 rounded-xl border bg-card p-4 shadow-xs transition-colors focus-within:ring-3 focus-within:ring-ring/40 hover:border-primary/40">
-      <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+      <div className={cn("mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full", openNow === true ? "bg-success-soft" : "bg-muted")}>
         <PharmacyCross lit={openNow === true} />
       </div>
       <div className="min-w-0 flex-1">

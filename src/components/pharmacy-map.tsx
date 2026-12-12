@@ -11,8 +11,9 @@ export interface MapPoint {
   longitude: number;
 }
 
-export const CROSS_SVG = (cls: string) =>
-  `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true"><path fill="currentColor" stroke="var(--background)" stroke-width="1.5" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>`;
+/** Map marker cross. `lit` adds a crisp translucent disc behind it (open now), no blur. */
+export const CROSS_SVG = (cls: string, lit = false) =>
+  `<svg viewBox="-3 -3 30 30" class="${cls}" aria-hidden="true">${lit ? '<circle cx="12" cy="12" r="14" fill="currentColor" opacity="0.18"/>' : ""}<path fill="currentColor" stroke="var(--background)" stroke-width="1.5" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>`;
 
 /**
  * OpenStreetMap map with the pharmacy shown as a lit cross, and nearby pharmacies as small crosses (click for a link).
@@ -42,7 +43,7 @@ export function PharmacyMap({ point, nearby = [], className }: { point: MapPoint
         L.marker([n.latitude, n.longitude], { icon, title: n.name }).addTo(map).bindPopup(link);
       }
       const main = L.divIcon({
-        html: CROSS_SVG("size-9 text-cross drop-shadow-[0_0_6px_var(--cross)]"),
+        html: CROSS_SVG("size-9 text-cross", true),
         className: "",
         iconSize: [36, 36],
         iconAnchor: [18, 18],

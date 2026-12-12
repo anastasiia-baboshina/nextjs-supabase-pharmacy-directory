@@ -54,10 +54,10 @@ export function AreaLinks({ areas, layout = "grid" }: { areas: Area[]; layout?: 
         <li key={a.slug}>
           <Link
             href={`/area/${a.slug}`}
-            className="flex items-baseline justify-between gap-2 rounded-xl border bg-card px-4 py-3 shadow-xs transition-colors outline-none hover:border-primary/40 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3 transition-colors outline-none hover:border-primary/40 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <span className="font-semibold">{a.name}</span>
-            <span className="text-sm text-muted-foreground tabular-nums">{a.pharmacyCount}</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">{a.pharmacyCount}</span>
           </Link>
         </li>
       ))}

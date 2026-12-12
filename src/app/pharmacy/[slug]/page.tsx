@@ -5,8 +5,9 @@ import { HoursTable } from "@/components/hours-table";
 import { PharmacyActions, PharmacyDetails } from "@/components/pharmacy-details";
 import { PharmacyMapPanel } from "@/components/pharmacy-map-panel";
 import { PharmacyList } from "@/components/pharmacy-list";
+import { PharmacyHeading } from "@/components/pharmacy-heading";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { PageTitle, SectionTitle } from "@/components/ui/heading";
+import { SectionTitle } from "@/components/ui/heading";
 import { hasPublicSupabaseEnv, siteUrl } from "@/config/env";
 import { getPharmacyRepository } from "@/data/gateway";
 import { formatAddress } from "@/domain/format";
@@ -80,7 +81,7 @@ export default async function PharmacyPage({ params }: Props) {
           { label: p.name },
         ]}
       />
-      <PageTitle className="mt-4">{p.name}</PageTitle>
+      <PharmacyHeading name={p.name} weekly={weekly} />
       <p className="mt-2 text-lg text-muted-foreground">{formatAddress(p)}</p>
       <div className="mt-5">
         <PharmacyActions pharmacy={p} />
