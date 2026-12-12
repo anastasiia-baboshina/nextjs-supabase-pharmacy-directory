@@ -1,0 +1,96 @@
+import type { Area, LatLng, Page, Pharmacy, PharmacyWithDistance } from "@/domain/pharmacy";
+import type { PharmacyRepository } from "@/domain/ports";
+import type { TypedSupabase } from "./clients";
+import { toArea, toPharmacy, toPharmacyWithDistance } from "./mappers";
+
+const COLUMNS =
+  "id, ods_code, slug, name, address_line1, address_line2, town, county, postcode, phone, area_slug, latitude, longitude";
+const PAGE = 1000; // PostgREST default max rows per request
+
+function fail(op: string, error: { message: string }): never {
+  throw new Error(`Data access error in ${op}: ${error.message}`);
+}
+
+/** The only place that knows table/column names for reads. Pages and services never see SQL. */
+export function createPharmacyRepository(db: TypedSupabase): PharmacyRepository {
+  return {
+    async getBySlug(slug) {
+      const { data, error } = await db.from("pharmacies").select(COLUMNS).eq("slug", slug).maybeSingle();
+      if (error) fail("getBySlug", error);
+      return data ? toPharmacy(data) : null;
+    },
+
+    async getByOdsCode(odsCode) {
+      const { data, error } = await db
+        .from("pharmacies")
+        .select(COLUMNS)
+        .eq("ods_code", odsCode.toUpperCase())
+        .maybeSingle();
+      if (error) fail("getByOdsCode", error);
+      return data ? toPharmacy(data) : null;
+    },
+
+    async getArea(slug): Promise<Area | null> {
+      const { data, error } = await db.from("pharmacy_areas").select("*").eq("area_slug", slug).maybeSingle();
+      if (error) fail("getArea", error);
+      return data ? toArea(data) : null;
+    },
+
+    async listAreas(opts = {}): Promise<Area[]> {
+      let q = db.from("pharmacy_areas").select("*").order("pharmacy_count", { ascending: false });
+      if (opts.limit) q = q.limit(opts.limit);
+      else q = q.range(0, 4999);
+      const { data, error } = await q;
+      if (error) fail("listAreas", error);
+      const areas = (data ?? []).map(toArea);
+      // Alphabetical when showing everything, by size when showing "top N".
+      return opts.limit ? areas : areas.sort((a, b) => a.name.localeCompare(b.name));
+    },
+
+    async listByArea(areaSlug, { page, pageSize }): Promise<Page<Pharmacy>> {
+      const from = (page - 1) * pageSize;
+      const { data, error, count } = await db
+        .from("pharmacies")
+        .select(COLUMNS, { count: "exact" })
+        .eq("area_slug", areaSlug)
+        .order("name")
+        .order("ods_code")
+        .range(from, from + pageSize - 1);
+      if (error) fail("listByArea", error);
+      return { items: (data ?? []).map(toPharmacy), total: count ?? 0, page, pageSize };
+    },
+
+    async listAllSlugs() {
+      const out: { slug: string; lastChanged: string | null }[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await db
+          .from("pharmacies")
+          .select("slug, source_changed")
+          .order("ods_code")
+          .range(from, from + PAGE - 1);
+        if (error) fail("listAllSlugs", error);
+        const rows = data ?? [];
+        out.push(...rows.map((r) => ({ slug: r.slug, lastChanged: r.source_changed })));
+        if (rows.length < PAGE) return out;
+      }
+    },
+
+    async listFeaturedSlugs(limit) {
+      const { data, error } = await db.from("pharmacies").select("slug").order("ods_code").limit(limit);
+      if (error) fail("listFeaturedSlugs", error);
+      return (data ?? []).map((r) => r.slug);
+    },
+
+    async nearest(origin: LatLng, { radiusMetres, limit }): Promise<PharmacyWithDistance[]> {
+      const { data, error } = await db.rpc("nearest_pharmacies", {
+        p_lat: origin.latitude,
+        p_lng: origin.longitude,
+        p_max_distance_m: radiusMetres,
+        p_limit: limit,
+      });
+      if (error) fail("nearest", error);
+      // The SQL already orders by distance; sort again so the contract holds for any implementation.
+      return (data ?? []).map(toPharmacyWithDistance).sort((a, b) => a.distanceMetres - b.distanceMetres);
+    },
+  };
+}

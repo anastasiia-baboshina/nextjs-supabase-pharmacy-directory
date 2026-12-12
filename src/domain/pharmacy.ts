@@ -1,0 +1,39 @@
+/** Core domain types. No framework or database imports allowed in src/domain. */
+
+export interface Pharmacy {
+  id: string;
+  odsCode: string;
+  slug: string;
+  name: string;
+  addressLine1: string;
+  addressLine2: string;
+  town: string;
+  county: string;
+  postcode: string;
+  phone: string | null;
+  areaSlug: string;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface PharmacyWithDistance extends Pharmacy {
+  distanceMetres: number;
+}
+
+export interface Area {
+  slug: string;
+  name: string;
+  pharmacyCount: number;
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface LatLng {
+  latitude: number;
+  longitude: number;
+}

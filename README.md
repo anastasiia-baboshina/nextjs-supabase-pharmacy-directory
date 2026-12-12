@@ -1,0 +1,230 @@
+# Pharmacy Directory (England) — demo
+
+A small, deployable **UK pharmacy directory** built with **Next.js 15 (App Router) + TypeScript + Supabase (Postgres/PostGIS)**.
+Search NHS community pharmacies by postcode (sorted by distance), browse by area, and open a page for each branch.
+
+> **Honest note: this is a demo.** It is a portfolio project built on **open data** (NHS Organisation Data Service).
+> It is not an official NHS service, it has no opening hours or services data, and it is not medical advice.
+> Real client work is under NDA, so this repo exists to show how I structure, secure and ship this kind of site.
+
+**Live demo:** _add your Vercel URL here after deploying_
+
+## What it does
+
+| Feature | Where |
+|---|---|
+| Home page with postcode search, popular areas | `src/app/page.tsx` |
+| Nearest pharmacies to a postcode (PostGIS, sorted by distance, invalid postcode handled) | `src/services/search-service.ts`, `supabase/migrations/…search_functions.sql` |
+| Pharmacy detail page per branch (ISR, 24h revalidate) | `src/app/pharmacy/[slug]` |
+| Listing by area (ISR, paginated) | `src/app/area/[slug]` |
+| SEO: `sitemap.xml` (~11k URLs), `robots.txt`, per-page metadata + canonical, JSON-LD `Pharmacy` + `BreadcrumbList` | `src/app/sitemap.ts`, `src/seo/` |
+| Idempotent CSV importer + monthly refresh (GitHub Action) | `src/importer/`, `.github/workflows/refresh-data.yml` |
+| Error monitoring with Sentry (env-driven, off when no DSN) | `instrumentation*.ts`, `sentry.*.config.ts` |
+| Security: RLS read-only for the public, service key never in the browser | `supabase/migrations/…rls…`, `scripts/scan-bundle.ts` |
+
+## Data source and licence
+
+- **Source:** NHS England **Organisation Data Service (ODS)** — *Organisation Reference Data API*, role `RO182` (Pharmacy), status Active.
+  Endpoint: `https://directory.spineservices.nhs.uk/ORD/2-0-0/` (open access, no key).
+- **Licence:** ODS data is published under the **Open Government Licence v3.0** (NHS England states this on its ODS pages; I could not open
+  digital.nhs.uk from my environment, so I confirmed it via search results from NHS-owned pages — please re-check before any commercial use).
+  OGL requires attribution; the site footer carries it: *"Contains public sector information from the NHS Organisation Data Service, licensed under the Open Government Licence v3.0."*
+- The bulk CSV on `files.digital.nhs.uk` returned HTTP 403 to scripted downloads, so `scripts/fetch-ods.ts` builds the same CSV from the ODS API
+  (one list call + one detail call per pharmacy; ~11k calls, takes a few minutes). `data/sample-pharmacies.csv` is a **real** 300-row slice of that data
+  (evenly spread across England) so you can try everything quickly. It is **not synthetic**.
+- **Coordinates** come from [postcodes.io](https://postcodes.io) (open data, free, no key) when importing. Only new/changed postcodes are looked up.
+- Limitations: no opening hours/services (not in ODS); phone is missing for ~5% of branches.
+
+## Architecture
+
+```
+            Browser
+               │
+   ┌───────────▼────────────┐
+   │ UI  src/app, components│  thin pages, no business logic, no SQL
+   └───────────┬────────────┘
+               │ calls
+   ┌───────────▼────────────┐        ┌────────────────────────┐
+   │ Services  src/services │───────▶│ postcodes.io resolver  │
+   │ (use cases: search,    │        └────────────────────────┘
+   │  page lookup)          │
+   └───────────┬────────────┘
+               │ depends on interfaces (src/domain/ports.ts)
+   ┌───────────▼────────────┐
+   │ Domain  src/domain     │  types, postcode rules, text/format helpers
+   └───────────▲────────────┘  (no framework or DB imports)
+               │ implements
+   ┌───────────┴────────────┐
+   │ Data access  src/data  │  typed Supabase client, repository, mappers
+   │ gateway.ts = the ONE   │
+   │ place that wires deps  │
+   └───────────┬────────────┘
+               │ anon key (RLS: read-only)
+        Supabase Postgres + PostGIS
+
+ Importer (CLI / GitHub Action) ── service-role key ──▶ same DB (src/importer, scripts/)
+```
+
+- **Layers:** `domain` (pure) → `data` (Supabase repository) → `services` (use cases) → `app` (pages/route handlers).
+- **Typed Supabase client:** `createClient<Database>` with `src/data/database.types.ts`; column names exist only in the repository and mappers.
+  Domain objects are camelCase; `snake_case` never leaks into the UI.
+- **Single data gateway:** `src/data/gateway.ts` is the only file pages use to get a repository/resolver (and it is `server-only`).
+- Route handlers and pages stay thin: parse input → call a service → render/return.
+- The importer talks to the DB through a `PharmacyWriter` interface, so it is tested with an in-memory fake and runs for real against Postgres.
+
+## Database
+
+Migrations are plain SQL in `supabase/migrations/` (apply in filename order):
+
+1. `…init_pharmacies.sql` — PostGIS, `pharmacies` (natural key `ods_code`, generated `geography` column + GiST index), `import_runs`.
+2. `…rls_and_policies.sql` — RLS on; **one** policy: `select` of active rows for `anon`/`authenticated`. No write policies, and write privileges are revoked.
+3. `…search_functions.sql` — `nearest_pharmacies(lat, lng, max_distance_m, limit)` (`security invoker`, so RLS still applies) and the `pharmacy_areas` view.
+
+## Run it locally
+
+Requirements: Node 20+, Docker (for the local database). Uses npm.
+
+```bash
+npm install
+cp .env.example .env.local        # then fill it in (see below)
+```
+
+**Option A — Supabase CLI (closest to production):**
+```bash
+npx supabase start                 # prints the local URL, anon key and service_role key
+npx supabase db reset              # applies supabase/migrations
+```
+Put those three values in `.env.local`.
+
+**Option B — light stand-in (Postgres+PostGIS + PostgREST, what I used for verification):**
+```bash
+docker compose -f dev/docker-compose.yml up -d
+npm run dev:db:migrate
+node dev/rest-proxy.mjs &          # maps /rest/v1 like Supabase does
+npm run dev:keys > .env.local      # public local-only dev keys
+```
+
+Then:
+```bash
+npm run import                     # loads data/sample-pharmacies.csv (needs internet for postcodes.io)
+npm run dev                        # http://localhost:3000
+```
+
+Useful scripts: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run scan:bundle`, `npm run smoke` (against a running server).
+
+### Tests
+
+- `npm test` runs unit tests: importer (parsing, bad rows, **idempotency**, geocode reuse, deactivation guard), distance search (service + repository), postcode rules,
+  JSON-LD, bundle scanner, and a **route smoke test** of `GET /api/pharmacies/nearest`.
+- `RUN_DB_TESTS=1 npx vitest run tests/db-integration.test.ts` (needs the local DB + env) checks PostGIS ordering against an independent haversine formula
+  and proves **RLS blocks anon writes**. These are skipped by default so `npm test` needs no database.
+- `npm run smoke` is an HTTP smoke test against a running build (home, API, sitemap, JSON-LD, 404).
+
+## Environment variables
+
+See `.env.example`. Nothing secret is committed (`.env*` is git-ignored except `.env.example`).
+
+| Variable | Used by | Secret? |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | website + importer | No (anon key is read-only through RLS) |
+| `SUPABASE_SERVICE_ROLE_KEY` | importer / GitHub Action only | **Yes** |
+| `NEXT_PUBLIC_SITE_URL` | sitemap, canonical URLs, JSON-LD | No |
+| `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | error reporting (empty = disabled) | DSN is not a secret, but keep it in env |
+| `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | source-map upload at build (optional) | token is secret |
+
+## Security
+
+- **RLS:** public can only `select` active pharmacies. Inserts/updates/deletes by the anon key fail (tested against a real database).
+  `import_runs` has RLS on and no policy, so it is invisible to the public.
+- **Service key never reaches the client:** only `scripts/` and `src/importer/` read it; nothing under `src/app` imports the admin client;
+  it has no `NEXT_PUBLIC_` prefix; `src/data/gateway.ts` is `server-only`.
+  `npm run scan:bundle` scans `.next/static` for the exact key value, the variable name, `sb_secret_…` keys and any JWT with `role=service_role`. It runs in CI.
+- Output is escaped by React; JSON-LD is serialised with `<` escaped; security headers set in `next.config.mjs`.
+
+## Deployment runbook (Vercel + Supabase)
+
+You need free accounts on GitHub, Supabase and Vercel (and optionally Sentry).
+
+### 1. Supabase (database)
+1. https://supabase.com → **New project**. **Region: West Europe (London) — `eu-west-2`.** Save the database password in your password manager.
+2. **Project Settings → API**: copy the *Project URL*, the *anon/publishable* key and the *service_role/secret* key.
+3. Apply the migrations — either:
+   - SQL Editor: paste and run each file in `supabase/migrations/` in order, or
+   - CLI: `npx supabase login && npx supabase link --project-ref <ref> && npx supabase db push`.
+4. Check **Database → Extensions** shows `postgis` enabled (the first migration enables it).
+
+### 2. Load the data
+```bash
+cp .env.example .env.local     # fill the three Supabase values
+npm run fetch:ods              # ~11k pharmacies -> data/ods-full.csv (a few minutes)
+npm run import -- data/ods-full.csv --deactivate-missing
+```
+(Quick try first? `npm run import` uses the 300-row sample.)
+
+### 3. Vercel (hosting)
+1. Push this repo to GitHub, then Vercel → **Add New → Project** → import it (framework auto-detected: Next.js).
+2. **Environment Variables** (Production + Preview): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (your final domain, e.g. `https://pharmacies.example.com`), and optionally the Sentry ones.
+   **Do not** add `SUPABASE_SERVICE_ROLE_KEY` to Vercel — the website does not need it.
+3. Deploy. Pages for pharmacies are generated on first visit and then cached for 24 h (ISR).
+
+### 4. Custom domain and HTTPS
+1. Vercel → Project → **Settings → Domains** → add your domain (`www.example.com` and/or the apex).
+2. At your DNS provider, add what Vercel shows: an `A` record `76.76.21.21` for the apex (or the value Vercel displays) and a `CNAME` `cname.vercel-dns.com` for `www`.
+3. Vercel issues the HTTPS certificate automatically (Let's Encrypt) and redirects HTTP → HTTPS. Wait for the green check.
+4. Set `NEXT_PUBLIC_SITE_URL` to the final `https://…` origin and redeploy so sitemap/canonicals/JSON-LD use it.
+5. Submit `https://your-domain/sitemap.xml` in Google Search Console.
+
+### 5. Sentry (optional)
+Create a Next.js project in Sentry, put the DSN in `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` on Vercel. For readable stack traces add `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`.
+Test: temporarily throw an error in a page, deploy, open it, and look for the event.
+
+## Data refresh runbook
+
+**Automatic:** `.github/workflows/refresh-data.yml` runs on the 2nd of each month (04:00 UTC) and can be started by hand (Actions → *Refresh pharmacy data* → *Run workflow*).
+Add three **repository secrets**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+
+**Manual:**
+```bash
+npm run fetch:ods
+npm run import -- data/ods-full.csv --deactivate-missing
+```
+What the import does (and why it is safe to re-run):
+- Upserts by `ods_code`, so there are never duplicates; re-running gives the same data.
+- Bad rows are rejected with their line number. If more than 5% are bad, **nothing is written** and the job fails.
+- Only new/changed postcodes are geocoded.
+- With `--deactivate-missing`, branches absent from the file become `is_active = false` (hidden by RLS, not deleted). It refuses to do this for files with < 1000 valid rows.
+- Each run is logged in the `import_runs` table. `--dry-run` validates without writing.
+- Pages refresh within 24 h (ISR). To refresh immediately, redeploy on Vercel.
+
+## How this was built with AI coding agents (Claude Code) and how everything was reviewed
+
+I built this with **Claude Code** as a pair-programmer, working from a written brief (stack, features, rules) rather than free-form prompting.
+
+How the work was split:
+1. **Agent:** researched the data source (found that the bulk CSV blocks scripts, used the ODS API instead), proposed the layering, wrote migrations, repository, importer, pages and tests.
+2. **Me:** set the constraints (no secrets in git, RLS-only reads, no deploy without my approval), reviewed every file, and decided scope.
+
+How it was verified — not just "it compiles":
+- **Tests first for the risky parts:** importer idempotency, bad rows and the "don't deactivate everything" guard are unit-tested; a failing test caught a wrong assumption of mine
+  (I had claimed the *service* sorts results — the sorting is a guarantee of the repository/database, so the test now says that).
+- **Real database checks:** migrations were run on Postgres + PostGIS; the integration tests prove RLS blocks anon writes and that PostGIS distances match an independent haversine calculation (within 0.5%).
+- **Real data:** the full ODS file (10,448 England pharmacies) was imported twice; the second run geocoded nothing new.
+- **Security:** `scan:bundle` on the production build, plus a unit test showing the scanner *does* fail on a bundle containing a service-role JWT.
+- **Static checks:** TypeScript `strict` (+ `noUncheckedIndexedAccess`), ESLint, `next build`.
+- **Human review checklist:** read all SQL; confirm no `NEXT_PUBLIC_` secret; confirm `git status` has no `.env*`; run the app and click through search, detail, area pages; read the JSON-LD.
+- Things I would still do by hand before a real launch: a Lighthouse pass, a Search Console check, a manual look at RLS in the Supabase dashboard, and a load test.
+
+## Project layout
+
+```
+src/domain/      types, postcode/text/format rules (pure)
+src/data/        typed Supabase clients, repository, mappers, gateway
+src/services/    use cases (search, page lookup), postcodes.io client
+src/importer/    CSV parse/validate, geocoder, run-import, Supabase writer
+src/seo/         JSON-LD builders
+src/app/         pages, route handlers, sitemap, robots
+scripts/         fetch-ods, import-pharmacies, scan-bundle, smoke
+supabase/migrations/   SQL schema, RLS, functions
+dev/             local Postgres+PostGIS+PostgREST stand-in
+tests/           unit, route smoke, optional DB integration
+```

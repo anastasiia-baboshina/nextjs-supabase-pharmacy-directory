@@ -1,0 +1,22 @@
+# Minimal local stand-in for Supabase: Postgres+PostGIS and PostgREST (the same REST layer
+# supabase-js talks to). Use it when you do not want to run the full `supabase start` stack.
+# Run:  docker compose -f dev/docker-compose.yml up -d   then   npm run dev:db:migrate
+# Local-only credentials below are public dev values, NOT secrets.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports: ["54329:5432"]
+    volumes:
+      - ./init-roles.sql:/docker-entrypoint-initdb.d/20-roles.sql:ro
+  rest:
+    image: postgrest/postgrest:v12.2.3
+    depends_on: [db]
+    environment:
+      PGRST_DB_URI: postgres://authenticator:authenticator@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: super-secret-jwt-token-with-at-least-32-characters-long
+    ports: ["54328:3000"]
