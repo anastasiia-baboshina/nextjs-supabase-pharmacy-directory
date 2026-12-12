@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Area, Page, Pharmacy } from "@/domain/pharmacy";
 import { Pagination } from "./pagination";
-import { PharmacyList } from "./pharmacy-list";
+import { AreaMoreList } from "./area-more-list";
 import { Breadcrumb } from "./ui/breadcrumb";
 import { PageTitle } from "./ui/heading";
 
@@ -18,13 +18,16 @@ export function AreaListingView({ area, listing, explorer }: { area: Area; listi
       {explorer}
       {explorer && <h2 className="mt-12 text-xl font-bold tracking-tight">All pharmacies in {area.name}, A to Z</h2>}
       <div className="mt-6">
-        <PharmacyList columns items={listing.items.map((pharmacy) => ({ pharmacy }))} />
+        <AreaMoreList areaSlug={area.slug} initial={listing} />
       </div>
-      <Pagination
-        page={listing.page}
-        totalPages={totalPages}
-        hrefFor={(n) => (n === 1 ? `/area/${area.slug}` : `/area/${area.slug}/page/${n}`)}
-      />
+      {/* Crawlable page links (and the fallback without JavaScript); people with JS use "Show more". */}
+      <noscript>
+        <Pagination
+          page={listing.page}
+          totalPages={totalPages}
+          hrefFor={(n) => (n === 1 ? `/area/${area.slug}` : `/area/${area.slug}/page/${n}`)}
+        />
+      </noscript>
     </>
   );
 }

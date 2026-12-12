@@ -7,7 +7,9 @@ import { getPharmacyRepository } from "@/data/gateway";
 import { areaViewport } from "@/services/map-search";
 import { breadcrumbJsonLd } from "@/seo/structured-data";
 
-export const AREA_PAGE_SIZE = 30;
+import { AREA_PAGE_SIZE } from "@/config/pagination";
+
+export { AREA_PAGE_SIZE };
 
 /** Data loading for the area routes (server side). The UI lives in AreaListingView. */
 export async function loadArea(slug: string, page: number) {
