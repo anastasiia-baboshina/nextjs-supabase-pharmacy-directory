@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import * as Sentry from "@sentry/nextjs";
+import { SearchResultsMap } from "@/components/search-results-map";
 import { PharmacyList } from "@/components/pharmacy-list";
 import { SearchForm } from "@/components/search-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -84,7 +85,23 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               <p className="mb-3 text-sm text-muted-foreground">
                 {shown.length} nearest {kind} to <span className="font-semibold text-foreground">{result.postcode}</span>
               </p>
-              <PharmacyList items={shown} />
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+                <div className="order-2 lg:order-1">
+                  <PharmacyList items={shown} />
+                </div>
+                <div className="order-1 lg:order-2">
+                  <SearchResultsMap
+                    className="lg:sticky lg:top-20 lg:h-[calc(100vh-11rem)]"
+                    origin={result.origin}
+                    originLabel={result.postcode}
+                    pins={shown.flatMap((i) =>
+                      i.pharmacy.latitude !== null && i.pharmacy.longitude !== null
+                        ? [{ slug: i.pharmacy.slug, name: i.pharmacy.name, latitude: i.pharmacy.latitude, longitude: i.pharmacy.longitude, openNow: i.openNow }]
+                        : [],
+                    )}
+                  />
+                </div>
+              </div>
             </>
           ))}
       </div>

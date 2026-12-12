@@ -2,11 +2,11 @@
 
 import { LoaderCircle, LocateFixed, MapPin, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { Select } from "./ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { SwitchField } from "./ui/switch-field";
 
 export const RADIUS_OPTIONS_MILES = [1, 3, 5, 10] as const;
@@ -25,6 +25,8 @@ export interface SearchFormProps {
 /** A plain GET form: works without JavaScript, and results stay linkable. */
 export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours = false, openNow = false, showFilters = true, location }: SearchFormProps) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [radius, setRadius] = useState(String(radiusMiles));
   const [text, setText] = useState(defaultValue);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [locating, setLocating] = useState(false);
@@ -77,7 +79,7 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
   }
 
   return (
-    <form action="/search" method="get" role="search" className="flex flex-col gap-4">
+    <form ref={formRef} action="/search" method="get" role="search" className="flex flex-col gap-4">
       {location && (
         <>
           <input type="hidden" name="lat" value={location.lat} />
@@ -140,12 +142,29 @@ export function SearchForm({ defaultValue = "", radiusMiles = 5, onlyWithHours =
             <Label htmlFor="radius" className="text-muted-foreground">
               Within
             </Label>
-            <Select id="radius" name="radius" defaultValue={String(radiusMiles)} className="h-9 w-28">
-              {RADIUS_OPTIONS_MILES.map((m) => (
-                <option key={m} value={m}>
-                  {m} {m === 1 ? "mile" : "miles"}
-                </option>
-              ))}
+            {/* Radix Select is not a native form control, so a hidden input carries the value (works without JS too). */}
+            <input type="hidden" name="radius" value={radius} />
+            <Select
+              value={radius}
+              onValueChange={(v) => {
+                setRadius(v);
+                // Wait one tick so the hidden input holds the new value, then re-run the search.
+                setTimeout(() => {
+                  const f = formRef.current;
+                  if (f && (location || (f.elements.namedItem("postcode") as HTMLInputElement | null)?.value.trim())) f.requestSubmit();
+                }, 0);
+              }}
+            >
+              <SelectTrigger id="radius" className="h-9 w-28" aria-label="Search distance">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {RADIUS_OPTIONS_MILES.map((m) => (
+                  <SelectItem key={m} value={String(m)}>
+                    {m} {m === 1 ? "mile" : "miles"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
         </div>
