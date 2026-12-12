@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { IntroSplash, SPLASH_SEEN_SCRIPT } from "@/components/intro-splash";
-import { ThemeLab } from "@/components/dev/theme-lab";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { siteUrl } from "@/config/env";
@@ -14,6 +13,13 @@ export const metadata: Metadata = {
     "Find NHS community pharmacies in England by postcode or area. A portfolio demo built on NHS open data.",
   openGraph: { type: "website", locale: "en_GB", siteName: "Pharmacy Directory demo" },
 };
+
+/**
+ * Dev-only Theme lab. `process.env.NODE_ENV` is a build-time constant, so in production the whole branch (and the
+ * module behind it) is removed from the bundle. A static import would ship it, hence the guarded require.
+ */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const ThemeLab: React.ComponentType | null = process.env.NODE_ENV === "development" ? require("@/components/dev/theme-lab").ThemeLab : null;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -34,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </main>
           <SiteFooter />
         </ThemeProvider>
-        {process.env.NODE_ENV === "development" && <ThemeLab />}
+        {ThemeLab && <ThemeLab />}
       </body>
     </html>
   );
