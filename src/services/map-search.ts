@@ -1,5 +1,6 @@
 import type { Bounds, LatLng, Pharmacy } from "@/domain/pharmacy";
 import type { PharmacyRepository } from "@/domain/ports";
+import { MAX_LAT_SPAN, MAX_LNG_SPAN } from "@/domain/geo-limits";
 import { isOpenNow } from "@/domain/opening-hours";
 
 export interface MapItem {
@@ -21,8 +22,7 @@ export interface BoundsSearchOptions {
 }
 
 /** Zoomed out further than this (about a large county) and we ask people to zoom in instead of drawing thousands of pins. */
-export const MAX_LAT_SPAN = 0.6;
-export const MAX_LNG_SPAN = 1.0;
+export { MAX_LAT_SPAN, MAX_LNG_SPAN };
 export const MAP_LIMIT = 80;
 const FETCH_CAP = 600;
 

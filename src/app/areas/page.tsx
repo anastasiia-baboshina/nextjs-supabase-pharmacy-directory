@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { AreaLinks } from "@/components/area-links";
+import { AreasBrowser } from "@/components/areas-browser";
+import { ZonePicker } from "@/components/zone-picker";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { PageTitle } from "@/components/ui/heading";
 import { hasPublicSupabaseEnv } from "@/config/env";
@@ -19,7 +20,10 @@ export default async function AreasPage() {
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Areas" }]} />
       <PageTitle className="mt-4">Browse by area</PageTitle>
       <div className="mt-6">
-        <AreaLinks areas={areas} layout="columns" />
+        <ZonePicker />
+      </div>
+      <div className="mt-8">
+        <AreasBrowser areas={areas} />
       </div>
     </>
   );
