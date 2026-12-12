@@ -18,7 +18,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - name: Build (placeholder env: pages that need the DB are skipped)
+      - name: Build (no DB env, pages that need the DB are skipped)
         run: npm run build
       - name: Bundle scan (service key must not be in browser code)
         run: npm run scan:bundle
